@@ -1,0 +1,121 @@
+---
+title: "SVG and text content in 3dsvg"
+description: "Learn how to pass SVG markup, file paths, remote URLs, and text strings to the SVG3D component, including supported fonts and shape props."
+---
+
+The `SVG3D` component accepts two kinds of content: plain text rendered as 3D geometry using Google Fonts, or an SVG source rendered by extruding its filled paths. Provide one or the other via the `text` or `svg` prop. If you pass both, `svg` takes priority and `text` is ignored.
+
+## Text content
+
+Use the `text` prop to render a string as 3D geometry. The library fetches the chosen font from Google Fonts at runtime using [opentype.js](https://opentype.js.org/) and converts the glyphs into extrudable paths.
+
+```tsx
+<SVG3D text="Hello" />
+```
+
+### Choosing a font
+
+Set the `font` prop to any of the 10 built-in Google Fonts. The default is `"DM Sans"`.
+
+<ParamField path="font" type="string" default="DM Sans">
+  Google Font name to use when rendering text. Must be one of the 10 supported fonts listed below.
+</ParamField>
+
+**Available fonts:**
+
+| Font name | Style |
+|-----------|-------|
+| DM Sans | Clean sans-serif |
+| Bebas Neue | Bold condensed display |
+| Playfair Display | Elegant serif |
+| Righteous | Rounded display |
+| Black Ops One | Heavy military slab |
+| Permanent Marker | Handwritten marker |
+| Rubik Mono One | Geometric mono block |
+| Pacifico | Cursive retro |
+| Oswald | Tall condensed sans |
+| Archivo Black | Heavy grotesque |
+
+```tsx
+<SVG3D text="3D" font="Bebas Neue" />
+<SVG3D text="Hello" font="Playfair Display" />
+<SVG3D text="Brand" font="Archivo Black" />
+```
+
+## SVG content
+
+Use the `svg` prop to load an SVG. The component accepts three input formats.
+
+<ParamField path="svg" type="string">
+  SVG source. Accepts raw SVG markup, an absolute URL, or a path URL. If both `svg` and `text` are provided, `svg` takes priority.
+</ParamField>
+
+### Raw SVG markup
+
+Pass an inline `<svg>` string directly. This is the fastest option — no network request is made.
+
+```tsx
+<SVG3D
+  svg='<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+    <path fill="#ffffff" d="M12 2L2 7l10 5 10-5z"/>
+    <path fill="#ffffff" d="M2 17l10 5 10-5M2 12l10 5 10-5"/>
+  </svg>'
+/>
+```
+
+### Path URL
+
+Pass a path starting with `/` or `./` to load an SVG from your public folder. The component fetches the file automatically.
+
+```tsx
+{/* Absolute path from the public root */}
+<SVG3D svg="/logo.svg" />
+
+{/* Relative path */}
+<SVG3D svg="./icons/star.svg" />
+```
+
+### Remote URL
+
+Pass a full `https://` URL to load an SVG from any origin. Make sure CORS headers allow the request.
+
+```tsx
+<SVG3D svg="https://cdn.example.com/icon.svg" />
+```
+
+<Warning>
+  SVG paths **must** have a non-transparent fill color. Paths with `fill="none"` are invisible to the geometry extruder and will not produce 3D shapes. Set a solid fill (e.g. `fill="#ffffff"`) on each path you want extruded.
+</Warning>
+
+## Shape props
+
+These props control the 3D geometry produced from both text and SVG content.
+
+<ParamField path="depth" type="number" default="1">
+  Extrusion depth. Use lower values (e.g. `0.5`) for flatter shapes and higher values (e.g. `5`) for deep, chunky geometry.
+</ParamField>
+
+<ParamField path="smoothness" type="number" default="0.2">
+  Bevel and curve quality, from `0` to `1`. Higher values produce smoother curves and better-looking bevels at the cost of more geometry.
+</ParamField>
+
+<ParamField path="color" type="string" default="#ffffff">
+  Base color as a hex string. This is the color of the 3D surface before any material or texture is applied.
+</ParamField>
+
+```tsx
+{/* Deep extruded text with a blue tint */}
+<SVG3D
+  text="Deep"
+  depth={4}
+  smoothness={0.6}
+  color="#4488ff"
+/>
+
+{/* Flat SVG icon */}
+<SVG3D
+  svg="/icon.svg"
+  depth={0.3}
+  smoothness={0.1}
+/>
+```

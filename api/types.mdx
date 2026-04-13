@@ -1,0 +1,310 @@
+---
+title: "TypeScript types exported by 3dsvg"
+description: "All TypeScript interfaces and types exported from 3dsvg: SVG3DProps, MaterialPreset, MaterialSettings, AnimationType, and defaultProps."
+---
+
+3dsvg ships full TypeScript declarations for every public API. This page lists all exported types and interfaces with their complete definitions as they appear in source, along with the correct import path for each.
+
+## Import paths
+
+```typescript
+// Main entry point
+import type { SVG3DProps, MaterialPreset } from "3dsvg";
+import { defaultProps } from "3dsvg";
+
+// Materials subpath
+import type { MaterialSettings } from "3dsvg/materials";
+
+// Controls subpath
+import type { AnimationType } from "3dsvg/controls";
+
+// Scene subpath
+import type {
+  SVG3DSceneProps,
+  ExtrudedSVGProps,
+  ExtrudedGeometryResult,
+} from "3dsvg/scene";
+```
+
+---
+
+## MaterialPreset
+
+`MaterialPreset` is the union type of all valid preset names accepted by the `material` prop.
+
+```typescript
+export type MaterialPreset =
+  | "default"
+  | "plastic"
+  | "metal"
+  | "glass"
+  | "rubber"
+  | "chrome"
+  | "gold"
+  | "clay"
+  | "emissive"
+  | "holographic";
+```
+
+---
+
+## MaterialSettings
+
+`MaterialSettings` is the resolved descriptor produced by `resolveMaterial` and consumed by `ExtrudedSVG`. See [Material presets and resolveMaterial API](/api/materials) for the full resolver reference.
+
+```typescript
+export interface MaterialSettings {
+  preset: MaterialPreset;
+  metalness: number;
+  roughness: number;
+  opacity: number;
+  transparent: boolean;
+  wireframe: boolean;
+}
+```
+
+---
+
+## AnimationType
+
+`AnimationType` is the union of all loop animation modes. Used by `LoopAnimation` and the `animate` prop on `SVG3DProps`.
+
+```typescript
+export type AnimationType =
+  | "none"
+  | "spin"
+  | "float"
+  | "pulse"
+  | "wobble"
+  | "spinFloat"
+  | "swing";
+```
+
+---
+
+## SVG3DProps
+
+`SVG3DProps` is the complete prop interface for the `<SVG3D>` component. Every prop is optional.
+
+```typescript
+export interface SVG3DProps {
+  // Content (supply one of these)
+  text?: string;
+  font?: string;           // Google Font name, defaults to "DM Sans"
+  svg?: string;            // raw SVG markup or a URL (http://, https://, /, ./)
+  /** @deprecated Use `svg` instead */
+  svgString?: string;
+
+  // Shape
+  depth?: number;          // default 1
+  smoothness?: number;     // default 0.2
+  color?: string;          // default "#ffffff"
+
+  // Material
+  material?: MaterialPreset;
+  metalness?: number;
+  roughness?: number;
+  opacity?: number;
+  wireframe?: boolean;
+
+  // Camera & Position
+  rotationX?: number;      // default 0
+  rotationY?: number;      // default 0
+  zoom?: number;           // camera Z distance, default 8
+  fov?: number;            // default 50
+
+  // Interaction
+  interactive?: boolean;   // false disables drag, zoom, and cursor orbit. default true
+  cursorOrbit?: boolean;   // default true
+  orbitStrength?: number;  // default 0.15
+  draggable?: boolean;     // default true
+  scrollZoom?: boolean;    // default false
+  resetOnIdle?: boolean;   // smoothly return to default position on idle. default false
+  resetDelay?: number;     // seconds of inactivity before resetting. default 2
+
+  // Texture
+  texture?: string;                   // image URL to map onto the 3D surface
+  textureRepeat?: number;             // how many times the texture tiles, default 1
+  textureRotation?: number;           // rotation in radians, default 0
+  textureOffset?: [number, number];   // UV offset [x, y], default [0, 0]
+
+  // Lighting
+  lightPosition?: [number, number, number]; // key light [x, y, z], default [5, 8, 5]
+  lightIntensity?: number;            // key light brightness, default 1.2
+  ambientIntensity?: number;          // ambient fill, default 0.3
+  shadow?: boolean;                   // contact shadows, default true
+
+  // Loop Animation
+  animate?: AnimationType;            // default "none"
+  animateSpeed?: number;              // multiplier, default 1
+  animateReverse?: boolean;           // default false
+
+  // Intro Animation
+  intro?: "zoom" | "fade" | "none";  // default "zoom"
+  introDuration?: number;             // default 2.5
+  introFrom?: { zoom?: number; opacity?: number };
+  introTo?: { zoom?: number; opacity?: number };
+
+  // Layout
+  width?: string | number;            // default "100%"
+  height?: string | number;           // default "100%"
+  background?: string;                // default "transparent"
+  className?: string;
+
+  // Events
+  onReady?: () => void;
+  onAnimationComplete?: () => void;
+  onLoadingChange?: (loading: boolean, progress: number) => void;
+
+  // Advanced
+  resetKey?: number;
+  registerCanvas?: (canvas: HTMLCanvasElement) => void;
+  children?: React.ReactNode;
+}
+```
+
+<Warning>
+  The `svgString` prop is deprecated. Use `svg` instead. Both raw SVG markup and URLs (absolute, root-relative, or relative) are accepted by the `svg` prop.
+</Warning>
+
+---
+
+## defaultProps
+
+`defaultProps` is the object that `<SVG3D>` applies when props are omitted. You can import and spread it when constructing `SVG3DSceneProps` manually.
+
+```typescript
+export const defaultProps = {
+  font: "DM Sans",
+  depth: 1,
+  smoothness: 0.2,
+  color: "#ffffff",
+  material: "default",
+  metalness: 0.15,
+  roughness: 0.35,
+  opacity: 1,
+  wireframe: false,
+  rotationX: 0,
+  rotationY: 0,
+  zoom: 8,
+  fov: 50,
+  textureRepeat: 1,
+  textureRotation: 0,
+  textureOffset: [0, 0] as [number, number],
+  lightPosition: [5, 8, 5] as [number, number, number],
+  lightIntensity: 1.2,
+  ambientIntensity: 0.3,
+  shadow: true,
+  cursorOrbit: true,
+  orbitStrength: 0.15,
+  draggable: true,
+  scrollZoom: false,
+  resetOnIdle: false,
+  resetDelay: 2,
+  intro: "zoom",
+  introDuration: 2.5,
+  introFrom: { zoom: 18, opacity: 0 },
+  introTo: { zoom: 8, opacity: 1 },
+  width: "100%",
+  height: "100%",
+  background: "transparent",
+};
+```
+
+<Note>
+  `defaultProps` is typed as `Required<Pick<SVG3DProps, ...>>` covering only the subset of props that have defaults. Props without defaults (`text`, `svg`, `texture`, `className`, etc.) are not included.
+</Note>
+
+---
+
+## Scene types
+
+These types are exported from `3dsvg/scene` (and re-exported from `3dsvg`). See [SVG3DScene and ExtrudedSVG internals](/api/scene) for full documentation.
+
+```typescript
+export interface SVG3DSceneProps { /* … see api/scene */ }
+export interface ExtrudedSVGProps { /* … see api/scene */ }
+
+export interface ExtrudedGeometryResult {
+  geometries: THREE.BufferGeometry[];
+  center: THREE.Vector3;
+  baseScale: number;
+}
+```
+
+## Controls types
+
+These types are exported from `3dsvg/controls` (and re-exported from `3dsvg`). See [Animation controls internals reference](/api/controls) for full documentation.
+
+```typescript
+export interface IntroAnimationProps {
+  type: "zoom" | "fade" | "none";
+  duration: number;
+  from: { zoom?: number; opacity?: number };
+  to: { zoom?: number; opacity?: number };
+  onComplete?: () => void;
+}
+
+export interface LoopAnimationProps {
+  type: AnimationType;
+  speed: number;
+  reverse: boolean;
+  meshRef: React.RefObject<THREE.Group | null>;
+}
+
+export interface SmoothControlsProps {
+  rotationX: number;
+  rotationY: number;
+  meshRef: React.RefObject<THREE.Group | null>;
+  cursorOrbit: boolean;
+  orbitStrength: number;
+  draggable: boolean;
+  scrollZoom: boolean;
+  zoom: number;
+  resetOnIdle: boolean;
+  resetDelay: number;
+  resetKey?: number;
+}
+```
+
+---
+
+## Font utilities
+
+`useFont` and `textToSvg` are exported from `3dsvg/use-font` (and re-exported from `3dsvg`). They power the text-to-3D pipeline internally and are available for advanced use cases.
+
+```typescript
+import { useFont, textToSvg } from "3dsvg/use-font";
+// or
+import { useFont, textToSvg } from "3dsvg";
+```
+
+### useFont
+
+```typescript
+function useFont(fontName: string): opentype.Font | null
+```
+
+React hook that fetches a Google Font by name from the built-in font list, caches the parsed `opentype.Font` instance across re-renders, and returns `null` while loading. Supported font names are the same 10 fonts available via the `font` prop on `SVG3DProps`.
+
+### textToSvg
+
+```typescript
+function textToSvg(text: string, font: opentype.Font): string
+```
+
+Converts a text string into an SVG string using the given `opentype.Font`. The returned SVG contains one `<path>` element per glyph with `fill="black"`, sized to fit within a 200×200 viewBox. Returns an empty string if no visible glyphs are produced.
+
+```typescript
+import { useFont, textToSvg } from "3dsvg/use-font";
+
+function MyComponent({ text }: { text: string }) {
+  const font = useFont("Bebas Neue");
+
+  if (!font) return null;
+
+  const svgMarkup = textToSvg(text, font);
+  // svgMarkup is ready to pass as the svg prop to SVG3D or ExtrudedSVG
+  return <ExtrudedSVG svgString={svgMarkup} ... />;
+}
+```

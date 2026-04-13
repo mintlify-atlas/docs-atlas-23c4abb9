@@ -1,0 +1,230 @@
+---
+title: "3dsvg code examples and use cases"
+description: "Real-world 3dsvg code examples covering 3D text, logo embeds, material showcases, animated hero sections, and custom lighting setups."
+---
+
+The examples below cover the most common ways to use `<SVG3D>` in a real project. Each snippet is self-contained and uses only the props documented in the [Props Reference](/api/props-reference). Start from the minimal example and layer in props as you need them.
+
+## Basic 3D text
+
+### Minimal text
+
+The simplest possible usage — render a word in 3D with default material and no animation.
+
+```tsx
+import { SVG3D } from "3dsvg";
+
+<SVG3D text="Hello" />
+```
+
+### Chrome spinning text
+
+Bebas Neue is a display font that works well for bold, impactful 3D text. The `chrome` material gives mirror-like reflections, and `depth={2}` makes the extrusion twice as thick as the default.
+
+```tsx
+import { SVG3D } from "3dsvg";
+
+<SVG3D
+  text="3D"
+  font="Bebas Neue"
+  animate="spin"
+  material="chrome"
+  depth={2}
+/>
+```
+
+## SVG logos
+
+### Local SVG with gold material and float animation
+
+Load an SVG from your public folder. The `gold` preset automatically applies a gold tint alongside high metalness.
+
+```tsx
+import { SVG3D } from "3dsvg";
+
+<SVG3D
+  svg="/logo.svg"
+  material="gold"
+  animate="float"
+  depth={1.5}
+/>
+```
+
+### Remote SVG with marble texture
+
+Load an SVG from a remote URL and apply an image texture. `textureRepeat={2}` tiles the texture twice across the surface.
+
+<Warning>
+  The remote SVG host must send CORS headers that allow cross-origin requests. Without them, the fetch will be blocked and nothing will render. See [Troubleshooting](/troubleshooting) for details.
+</Warning>
+
+```tsx
+import { SVG3D } from "3dsvg";
+
+<SVG3D
+  svg="https://cdn.example.com/icon.svg"
+  material="gold"
+  texture="https://example.com/marble.jpg"
+  textureRepeat={2}
+/>
+```
+
+## Material showcase
+
+### Custom lighting with metal material
+
+Positioning the key light directly overhead (`Y: 10`) with high intensity creates a dramatic top-lit look. Low ambient keeps the shadows deep.
+
+```tsx
+import { SVG3D } from "3dsvg";
+
+<SVG3D
+  text="Lit"
+  material="metal"
+  lightPosition={[0, 10, 3]}
+  lightIntensity={2}
+  ambientIntensity={0.1}
+/>
+```
+
+### No shadows, static embed
+
+Use `shadow={false}` to remove contact shadows, `interactive={false}` to disable all user interaction (drag, zoom, cursor orbit), and `intro="none"` to skip the entrance animation. This combination is useful for lightweight decorative embeds where no user interaction is expected.
+
+```tsx
+import { SVG3D } from "3dsvg";
+
+<SVG3D
+  text="Clean"
+  material="clay"
+  shadow={false}
+  interactive={false}
+  intro="none"
+/>
+```
+
+## Layout and sizing
+
+### Responsive hero section
+
+Pass explicit `width` and `height` props to size the canvas to a specific region. Both accept any CSS value or a plain number (treated as pixels).
+
+```tsx
+import { SVG3D } from "3dsvg";
+
+<section style={{ width: "100%", height: "600px" }}>
+  <SVG3D
+    text="Launch"
+    font="Bebas Neue"
+    material="holographic"
+    animate="float"
+    depth={2}
+    width="100%"
+    height="100%"
+    intro="zoom"
+    introDuration={2}
+  />
+</section>
+```
+
+## Event callbacks
+
+### Loading indicator with onLoadingChange
+
+Geometry processing is asynchronous — complex SVGs are processed in batches to keep the browser responsive. Use `onLoadingChange` to show custom loading UI while the scene builds.
+
+```tsx
+import { useState } from "react";
+import { SVG3D } from "3dsvg";
+
+function LogoViewer() {
+  const [loading, setLoading] = useState(true);
+  const [progress, setProgress] = useState(0);
+
+  return (
+    <div style={{ position: "relative", width: 400, height: 400 }}>
+      {loading && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          Loading {progress}%
+        </div>
+      )}
+      <SVG3D
+        svg="/complex-logo.svg"
+        material="metal"
+        onLoadingChange={(isLoading, pct) => {
+          setLoading(isLoading);
+          setProgress(pct);
+        }}
+      />
+    </div>
+  );
+}
+```
+
+## Framework patterns
+
+### Next.js dynamic import
+
+`<SVG3D>` requires WebGL, which is only available in the browser. Wrap it in `next/dynamic` with `ssr: false` so it never renders on the server.
+
+<CodeGroup>
+
+```tsx pages router (pages/_app.tsx or any page)
+import dynamic from "next/dynamic";
+
+const SVG3D = dynamic(
+  () => import("3dsvg").then((m) => ({ default: m.SVG3D })),
+  { ssr: false }
+);
+
+export default function HeroSection() {
+  return (
+    <SVG3D
+      text="Next.js"
+      font="Bebas Neue"
+      material="chrome"
+      animate="spin"
+      width="100%"
+      height={500}
+    />
+  );
+}
+```
+
+```tsx app router (app/hero.tsx)
+"use client";
+
+import dynamic from "next/dynamic";
+
+const SVG3D = dynamic(
+  () => import("3dsvg").then((m) => ({ default: m.SVG3D })),
+  { ssr: false }
+);
+
+export function Hero() {
+  return (
+    <SVG3D
+      text="Next.js"
+      font="Bebas Neue"
+      material="chrome"
+      animate="spin"
+      width="100%"
+      height={500}
+    />
+  );
+}
+```
+
+</CodeGroup>
+
+<Note>
+  In the App Router, you must add `"use client"` to any component that uses `next/dynamic` with `ssr: false`, because the dynamic import itself is a client-side operation.
+</Note>

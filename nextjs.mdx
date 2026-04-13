@@ -1,0 +1,134 @@
+---
+title: "Use 3dsvg with Next.js"
+description: "3dsvg requires a browser WebGL context. Use next/dynamic with ssr: false to safely import SVG3D in Next.js App Router and Pages Router."
+---
+
+`<SVG3D>` creates a WebGL rendering context, which requires a browser environment. Next.js renders pages on the server by default, where WebGL is not available. Importing `3dsvg` without any special handling will cause a server-side rendering error. The fix is to use `next/dynamic` with `ssr: false`, which defers the import to the client.
+
+## Setup
+
+<Steps>
+  <Step title="Create a dynamic import">
+    Use `next/dynamic` to import `SVG3D` with server-side rendering disabled. The `.then()` callback pulls the named export into the default slot that `dynamic` expects.
+
+    ```tsx
+    import dynamic from "next/dynamic";
+
+    const SVG3D = dynamic(
+      () => import("3dsvg").then((m) => ({ default: m.SVG3D })),
+      { ssr: false }
+    );
+    ```
+  </Step>
+  <Step title="Use the component normally">
+    Once imported with `dynamic`, use `SVG3D` exactly as you would in any React component. No other changes are needed.
+
+    ```tsx
+    export default function Page() {
+      return (
+        <div style={{ width: "100%", height: 400 }}>
+          <SVG3D svg="/logo.svg" material="gold" animate="float" />
+        </div>
+      );
+    }
+    ```
+  </Step>
+</Steps>
+
+## App Router example
+
+For the `app/` directory, define the dynamic import at the top of your component file and use it inside a Server or Client Component.
+
+```tsx app/page.tsx
+import dynamic from "next/dynamic";
+
+const SVG3D = dynamic(
+  () => import("3dsvg").then((m) => ({ default: m.SVG3D })),
+  { ssr: false }
+);
+
+export default function HomePage() {
+  return (
+    <main>
+      <h1>Welcome</h1>
+      <div style={{ width: "100%", height: 500 }}>
+        <SVG3D text="Hello" material="chrome" animate="spin" />
+      </div>
+    </main>
+  );
+}
+```
+
+## Pages Router example
+
+The same pattern applies in the `pages/` directory.
+
+```tsx pages/index.tsx
+import dynamic from "next/dynamic";
+
+const SVG3D = dynamic(
+  () => import("3dsvg").then((m) => ({ default: m.SVG3D })),
+  { ssr: false }
+);
+
+export default function IndexPage() {
+  return (
+    <main>
+      <h1>Welcome</h1>
+      <div style={{ width: "100%", height: 500 }}>
+        <SVG3D svg="/logo.svg" material="gold" animate="float" />
+      </div>
+    </main>
+  );
+}
+```
+
+<Note>
+  The dynamic import wraps only the `SVG3D` component, not the entire page. The rest of your page renders normally on the server — only the 3D canvas is deferred to the client.
+</Note>
+
+## Full working page example
+
+A complete page with a `<SVG3D>` component embedded in a layout:
+
+```tsx app/hero/page.tsx
+import dynamic from "next/dynamic";
+
+const SVG3D = dynamic(
+  () => import("3dsvg").then((m) => ({ default: m.SVG3D })),
+  { ssr: false, loading: () => <div style={{ height: 400 }} /> }
+);
+
+export default function HeroPage() {
+  return (
+    <section style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "4rem 0" }}>
+      <div style={{ width: 600, height: 400 }}>
+        <SVG3D
+          svg="/logo.svg"
+          material="chrome"
+          animate="float"
+          depth={2}
+          shadow={true}
+        />
+      </div>
+      <h1>Ship faster with 3dsvg</h1>
+      <p>Interactive 3D components for React, in one line.</p>
+    </section>
+  );
+}
+```
+
+<Tip>
+  Pass a `loading` option to `dynamic()` to render a placeholder while the WebGL canvas initializes. This prevents layout shift and gives users a smooth loading experience.
+
+  ```tsx
+  const SVG3D = dynamic(
+    () => import("3dsvg").then((m) => ({ default: m.SVG3D })),
+    { ssr: false, loading: () => <div style={{ height: 400 }} /> }
+  );
+  ```
+</Tip>
+
+<Warning>
+  SVG paths must have a non-transparent fill color. Paths with `fill="none"` are not detected by the geometry extruder and will produce an empty scene. If your SVG renders blank, check that all visible paths have an explicit fill value.
+</Warning>

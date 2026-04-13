@@ -1,0 +1,99 @@
+---
+title: "Lighting and camera setup in 3dsvg"
+description: "Configure key light position and intensity, ambient fill, contact shadows, camera FOV, zoom distance, and initial rotation for 3D SVG scenes."
+---
+
+Every `SVG3D` scene has a single key light, an ambient fill light, optional contact shadows, and a perspective camera. The defaults are tuned to look good for most use cases, but all settings are exposed as props so you can match your page's art direction.
+
+## Lighting props
+
+The scene uses a directional key light plus ambient lighting. Together they control how the PBR material shades across the 3D surface.
+
+<ParamField path="lightPosition" type="[number, number, number]" default="[5, 8, 5]">
+  Position of the key light as `[x, y, z]`. The light shines from this world-space coordinate toward the origin where the 3D object sits.
+</ParamField>
+
+<ParamField path="lightIntensity" type="number" default="1.2">
+  Brightness of the key light. Higher values create stronger highlights and deeper shadows.
+</ParamField>
+
+<ParamField path="ambientIntensity" type="number" default="0.3">
+  Brightness of the ambient fill light. This light has no direction — it illuminates all surfaces equally and prevents the shadowed side from going fully black.
+</ParamField>
+
+<ParamField path="shadow" type="boolean" default="true">
+  Show contact shadows beneath the 3D object. Disable for a cleaner look or to reduce rendering cost on pages with many `SVG3D` instances.
+</ParamField>
+
+```tsx
+{/* Dramatic top-down key light with minimal fill */}
+<SVG3D
+  text="Drama"
+  material="chrome"
+  lightPosition={[0, 10, 2]}
+  lightIntensity={2.0}
+  ambientIntensity={0.1}
+/>
+
+{/* Soft side lighting */}
+<SVG3D
+  svg="/logo.svg"
+  material="clay"
+  lightPosition={[-8, 4, 5]}
+  lightIntensity={1.0}
+  ambientIntensity={0.5}
+/>
+
+{/* No shadows for a flat embed */}
+<SVG3D
+  text="Clean"
+  shadow={false}
+/>
+```
+
+## Camera props
+
+The camera is a perspective camera positioned along the Z axis. Initial rotation and zoom are set via props, and the camera responds to user interaction unless `interactive={false}`.
+
+<ParamField path="rotationX" type="number" default="0">
+  Initial X-axis rotation of the 3D object, in radians. Positive values tilt the top of the object toward the viewer.
+</ParamField>
+
+<ParamField path="rotationY" type="number" default="0">
+  Initial Y-axis rotation of the 3D object, in radians. Positive values turn the object to the right.
+</ParamField>
+
+<ParamField path="zoom" type="number" default="8">
+  Camera Z distance from the object. Larger values move the camera farther away, making the object appear smaller.
+</ParamField>
+
+<ParamField path="fov" type="number" default="50">
+  Camera field of view in degrees. Lower values create a more telephoto look with less perspective distortion; higher values create a wider, more dramatic perspective.
+</ParamField>
+
+```tsx
+{/* Angled initial view */}
+<SVG3D
+  text="Angled"
+  rotationX={0.3}
+  rotationY={-0.5}
+/>
+
+{/* Zoomed out with wide FOV */}
+<SVG3D
+  svg="/wide-logo.svg"
+  zoom={14}
+  fov={70}
+/>
+
+{/* Tight telephoto crop */}
+<SVG3D
+  text="Close"
+  zoom={5}
+  fov={30}
+/>
+```
+
+<Note>
+  The camera automatically adjusts on narrow or portrait viewports. When the canvas aspect ratio drops below 1:1, the camera zooms out proportionally so the 3D object always fits within the visible area. You do not need to handle this manually.
+</Note>

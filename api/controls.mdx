@@ -1,0 +1,236 @@
+---
+title: "Animation controls internals reference"
+description: "Reference for IntroAnimation, LoopAnimation, SmoothControls, and introComplete. Used internally by SVG3D; exported for custom scene compositions."
+---
+
+`IntroAnimation`, `LoopAnimation`, `SmoothControls`, and `introComplete` are the animation and interaction primitives that `SVG3DScene` composes internally. They are exported so you can use them in your own React Three Fiber scenes when you need individual control over intro transitions, looping animations, or pointer/scroll orbit behavior without taking the full `SVG3DScene` stack.
+
+## Import
+
+```typescript
+import {
+  IntroAnimation,
+  LoopAnimation,
+  SmoothControls,
+  introComplete,
+} from "3dsvg/controls";
+```
+
+These are also re-exported from the main entry point:
+
+```typescript
+import {
+  IntroAnimation,
+  LoopAnimation,
+  SmoothControls,
+  introComplete,
+} from "3dsvg";
+```
+
+---
+
+## AnimationType
+
+`AnimationType` is the union of all loop animation modes accepted by `LoopAnimation` and `SVG3DProps.animate`.
+
+```typescript
+export type AnimationType =
+  | "none"
+  | "spin"
+  | "float"
+  | "pulse"
+  | "wobble"
+  | "spinFloat"
+  | "swing";
+```
+
+| Value | Behavior |
+|---|---|
+| `none` | No animation applied. |
+| `spin` | Continuous Y-axis rotation. |
+| `float` | Vertical sinusoidal oscillation. |
+| `pulse` | Uniform scale breathes in and out. |
+| `wobble` | Z-axis tilt oscillation. |
+| `spinFloat` | Combines `spin` and `float`. |
+| `swing` | Y-axis pendulum swing. |
+
+---
+
+## introComplete
+
+`introComplete` is a module-level mutable ref that tracks whether the intro animation has finished. `SmoothControls` reads it to gate camera zoom interpolation — the camera only begins tracking the `zoom` prop after the intro completes.
+
+```typescript
+export const introComplete: { current: boolean } = { current: false };
+```
+
+<Warning>
+  `introComplete` is a shared singleton, not a React ref. If you mount multiple scenes on the same page, they share this flag. Reset it manually between mounts if needed.
+</Warning>
+
+---
+
+## IntroAnimation
+
+`IntroAnimation` runs a one-shot transition when the scene first mounts. It drives the camera's Z position and the canvas opacity using an `easeOutQuart` curve. It renders nothing to the DOM — it exists solely for its `useFrame` side-effects.
+
+### Props
+
+```typescript
+export interface IntroAnimationProps {
+  type: "zoom" | "fade" | "none";
+  duration: number;
+  from: { zoom?: number; opacity?: number };
+  to: { zoom?: number; opacity?: number };
+  onComplete?: () => void;
+}
+```
+
+| Prop | Description |
+|---|---|
+| `type` | `"zoom"` animates both camera Z and opacity. `"fade"` holds camera Z fixed and fades opacity only. `"none"` skips the intro and marks `introComplete` immediately. |
+| `duration` | Total animation duration in seconds. |
+| `from` | Starting camera Z distance (`zoom`) and canvas opacity. Defaults: `{ zoom: 18, opacity: 0 }`. |
+| `to` | Ending camera Z distance and opacity. Defaults: `{ zoom: 8, opacity: 1 }`. |
+| `onComplete` | Optional callback fired once after the intro finishes. |
+
+---
+
+## LoopAnimation
+
+`LoopAnimation` applies a repeating transform to a `THREE.Group` every frame. It accumulates elapsed time scaled by `speed` and applies one of the `AnimationType` behaviors. It renders nothing to the DOM.
+
+### Props
+
+```typescript
+export interface LoopAnimationProps {
+  type: AnimationType;
+  speed: number;
+  reverse: boolean;
+  meshRef: React.RefObject<THREE.Group | null>;
+}
+```
+
+| Prop | Description |
+|---|---|
+| `type` | The animation mode. `"none"` disables the animation. |
+| `speed` | Multiplier applied to elapsed time. `1` is the default speed. |
+| `reverse` | When `true`, reverses direction for `spin`, `wobble`, `swing`, and `spinFloat`. |
+| `meshRef` | Ref to the `THREE.Group` to animate. Must be attached before the component mounts. |
+
+---
+
+## SmoothControls
+
+`SmoothControls` attaches pointer and wheel event listeners to the R3F canvas and lerps the mesh rotation and camera zoom each frame. It implements drag-with-momentum, cursor-orbit follow, scroll zoom, pinch-to-zoom on touch, and idle-reset behavior. It renders nothing to the DOM.
+
+### Props
+
+```typescript
+export interface SmoothControlsProps {
+  rotationX: number;
+  rotationY: number;
+  meshRef: React.RefObject<THREE.Group | null>;
+  cursorOrbit: boolean;
+  orbitStrength: number;
+  draggable: boolean;
+  scrollZoom: boolean;
+  zoom: number;
+  resetOnIdle: boolean;
+  resetDelay: number;
+  resetKey?: number;
+}
+```
+
+| Prop | Description |
+|---|---|
+| `rotationX` | Base X rotation in radians. Used as the reset target when `resetOnIdle` is active. |
+| `rotationY` | Base Y rotation in radians. |
+| `meshRef` | Ref to the mesh group whose `rotation` is driven. |
+| `cursorOrbit` | When `true`, mouse position offsets the rotation smoothly. |
+| `orbitStrength` | Scale factor for cursor-orbit displacement. `0.15` is the default. |
+| `draggable` | Enables drag-to-rotate with momentum. |
+| `scrollZoom` | Enables scroll-wheel and pinch zoom. Prevents page scroll while over the canvas. |
+| `zoom` | Target camera Z distance. Synced on every render cycle. |
+| `resetOnIdle` | Smoothly returns to `rotationX`/`rotationY` after the user stops interacting. |
+| `resetDelay` | Seconds of inactivity before the idle reset begins. |
+| `resetKey` | Increment this value to force an immediate position reset even if the rotation values haven't changed. |
+
+---
+
+## Code example
+
+The example below assembles a minimal custom scene using the three animation components independently, without using `SVG3DScene`.
+
+```tsx
+import { Canvas } from "@react-three/fiber";
+import { useRef } from "react";
+import * as THREE from "three";
+import {
+  IntroAnimation,
+  LoopAnimation,
+  SmoothControls,
+} from "3dsvg/controls";
+import { ExtrudedSVG, useExtrudedGeometry } from "3dsvg/scene";
+import { resolveMaterial } from "3dsvg/materials";
+
+const MY_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect x="10" y="10" width="80" height="80" fill="black"/>
+</svg>`;
+
+export function MinimalCustomScene() {
+  const meshGroupRef = useRef<THREE.Group>(null);
+  const animGroupRef = useRef<THREE.Group>(null);
+  const materialSettings = resolveMaterial("metal", {});
+
+  return (
+    <Canvas camera={{ position: [0, 0, 8], fov: 50 }}>
+      {/* One-shot zoom intro over 2 seconds */}
+      <IntroAnimation
+        type="zoom"
+        duration={2}
+        from={{ zoom: 18, opacity: 0 }}
+        to={{ zoom: 8, opacity: 1 }}
+      />
+
+      {/* Continuous float animation on the mesh group */}
+      <LoopAnimation
+        type="float"
+        speed={1}
+        reverse={false}
+        meshRef={animGroupRef}
+      />
+
+      {/* Drag + cursor-orbit controls on the inner mesh group */}
+      <SmoothControls
+        rotationX={0}
+        rotationY={0}
+        meshRef={meshGroupRef}
+        cursorOrbit={true}
+        orbitStrength={0.15}
+        draggable={true}
+        scrollZoom={false}
+        zoom={8}
+        resetOnIdle={true}
+        resetDelay={3}
+      />
+
+      <ambientLight intensity={0.3} />
+      <directionalLight position={[5, 8, 5]} intensity={1.2} />
+
+      <group ref={animGroupRef}>
+        <ExtrudedSVG
+          svgString={MY_SVG}
+          depth={1}
+          smoothness={0.2}
+          color="#ffffff"
+          materialSettings={materialSettings}
+          rotationX={0}
+          rotationY={0}
+          groupRef={meshGroupRef}
+        />
+      </group>
+    </Canvas>
+  );
+}
+```

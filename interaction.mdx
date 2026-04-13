@@ -1,0 +1,135 @@
+---
+title: "Interactive controls and drag behavior"
+description: "3dsvg supports drag-to-rotate with momentum, cursor-orbit follow, scroll zoom, and idle reset. Disable all controls at once with the interactive prop."
+---
+
+By default, `SVG3D` is fully interactive: the object follows the cursor as it moves across the viewport, and users can drag to rotate it freely. Each behavior can be fine-tuned or disabled individually, or you can turn off all interaction at once with a single prop.
+
+## Master toggle
+
+<ParamField path="interactive" type="boolean" default="true">
+  Master toggle for all interaction. Setting this to `false` disables drag, scroll zoom, and cursor orbit in one step. Use this for static embeds where you don't want any user interaction.
+</ParamField>
+
+```tsx
+{/* Fully static — no drag, no cursor follow, no scroll zoom */}
+<SVG3D
+  text="Static"
+  intro="none"
+  interactive={false}
+/>
+```
+
+## Cursor orbit
+
+When `cursorOrbit` is enabled, the object subtly rotates to follow the cursor as it moves across the browser window. This creates a parallax depth effect without requiring any dragging.
+
+<ParamField path="cursorOrbit" type="boolean" default="true">
+  Enable or disable cursor-follow behavior. Has no effect when `interactive={false}`.
+</ParamField>
+
+<ParamField path="orbitStrength" type="number" default="0.15">
+  How strongly the object follows the cursor, in radians of maximum rotation. Lower values produce a subtle parallax; higher values create a more dramatic response.
+</ParamField>
+
+```tsx
+{/* Stronger cursor follow */}
+<SVG3D
+  svg="/logo.svg"
+  cursorOrbit={true}
+  orbitStrength={0.4}
+/>
+
+{/* Drag only, no cursor follow */}
+<SVG3D
+  text="Drag only"
+  cursorOrbit={false}
+  draggable={true}
+/>
+```
+
+## Drag to rotate
+
+<ParamField path="draggable" type="boolean" default="true">
+  Allow drag-to-rotate. The object responds to both mouse and touch pointer events, and carries momentum after the drag is released. Has no effect when `interactive={false}`.
+</ParamField>
+
+Drag momentum is handled by a velocity-based physics system with friction damping. After releasing a drag, the object decelerates naturally rather than stopping abruptly.
+
+```tsx
+{/* Cursor orbit but no drag */}
+<SVG3D
+  text="Orbit"
+  draggable={false}
+  cursorOrbit={true}
+/>
+```
+
+## Scroll zoom
+
+<ParamField path="scrollZoom" type="boolean" default="false">
+  Allow scroll-to-zoom over the canvas. This is off by default to prevent the component from hijacking page scroll when embedded in a scrollable layout. Enable only when the component occupies a dedicated, full-screen area. Has no effect when `interactive={false}`.
+</ParamField>
+
+On touch devices, pinch-to-zoom works whenever `scrollZoom` is `true`.
+
+```tsx
+{/* Full-screen hero with scroll zoom enabled */}
+<SVG3D
+  svg="/hero-logo.svg"
+  scrollZoom={true}
+  width="100vw"
+  height="100vh"
+/>
+```
+
+<Warning>
+  Enabling `scrollZoom` on a component that sits inside a scrollable page will prevent users from scrolling past it on that axis. Only enable it when the canvas intentionally captures all scroll input.
+</Warning>
+
+## Idle reset
+
+When `resetOnIdle` is enabled, the object smoothly returns to its initial rotation and zoom after a period of inactivity.
+
+<ParamField path="resetOnIdle" type="boolean" default="false">
+  Return the object to its initial position after the user stops interacting with it.
+</ParamField>
+
+<ParamField path="resetDelay" type="number" default="2">
+  Seconds of inactivity before the idle reset begins. The timer resets on any pointer interaction or cursor movement.
+</ParamField>
+
+```tsx
+{/* Reset to default position 3 seconds after user stops dragging */}
+<SVG3D
+  text="Reset"
+  resetOnIdle={true}
+  resetDelay={3}
+/>
+```
+
+## Programmatic reset
+
+<ParamField path="resetKey" type="number">
+  Increment this value to programmatically reset the object to its initial rotation and zoom. Useful when you want a button or external event to snap the view back to its starting state.
+</ParamField>
+
+```tsx
+import { useState } from "react";
+
+export function ResetExample() {
+  const [resetKey, setResetKey] = useState(0);
+
+  return (
+    <>
+      <SVG3D
+        text="Rotate me"
+        resetKey={resetKey}
+      />
+      <button onClick={() => setResetKey((k) => k + 1)}>
+        Reset view
+      </button>
+    </>
+  );
+}
+```

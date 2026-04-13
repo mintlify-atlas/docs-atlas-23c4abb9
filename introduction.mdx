@@ -1,0 +1,89 @@
+---
+title: "3dsvg: Turn SVGs into interactive React 3D components"
+description: "3dsvg is an npm library that renders any SVG or text as an interactive 3D object inside React. Drop in one component, pick a material, and ship."
+---
+
+3dsvg lets you render any SVG file, inline SVG markup, or text string as a fully interactive 3D object in your React application. Powered by Three.js and React Three Fiber, the `<SVG3D>` component handles geometry extrusion, PBR materials, lighting, animations, and user interaction — all behind a single, declarative API.
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Install 3dsvg and render your first 3D component in under 5 minutes.
+  </Card>
+  <Card title="Next.js Setup" icon="n" href="/nextjs">
+    Use 3dsvg safely in Next.js apps with SSR-compatible dynamic imports.
+  </Card>
+  <Card title="Props Reference" icon="list" href="/api/props-reference">
+    Browse every prop — content, materials, animations, lighting, and more.
+  </Card>
+  <Card title="Web Editor" icon="paintbrush" href="/web-editor">
+    Design 3D objects visually at 3dsvg.design and export embed code.
+  </Card>
+</CardGroup>
+
+## What you can build
+
+With 3dsvg you can turn any logo, icon, or text string into an animated, interactive 3D object — suitable for hero sections, product pages, loading screens, or anywhere you want to add depth to your UI.
+
+<CardGroup cols={3}>
+  <Card title="3D text" icon="font">
+    Render headings, labels, or brand names in 3D with 10 built-in Google Fonts.
+  </Card>
+  <Card title="3D logos" icon="image">
+    Drop in an SVG file path or URL and get an extruded, lit 3D version instantly.
+  </Card>
+  <Card title="Animated icons" icon="circle-play">
+    Apply spin, float, pulse, wobble, swing, or spinFloat loop animations with one prop.
+  </Card>
+</CardGroup>
+
+## How it works
+
+<Steps>
+  <Step title="Install the package">
+    Add `3dsvg` and its peer dependencies to your project.
+    ```bash
+    npm install 3dsvg three @react-three/fiber @react-three/drei
+    ```
+  </Step>
+  <Step title="Import SVG3D">
+    Import the component from the `3dsvg` package.
+    ```tsx
+    import { SVG3D } from "3dsvg";
+    ```
+  </Step>
+  <Step title="Render a 3D object">
+    Pass a `text` string or `svg` URL and choose a material and animation.
+    ```tsx
+    <SVG3D text="Hello" material="chrome" animate="spin" />
+    <SVG3D svg="/logo.svg" material="gold" animate="float" />
+    ```
+  </Step>
+  <Step title="Customize">
+    Fine-tune depth, lighting, textures, camera, and interaction with additional props.
+    ```tsx
+    <SVG3D
+      svg="/logo.svg"
+      material="metal"
+      depth={2}
+      animate="float"
+      lightPosition={[0, 10, 5]}
+      shadow={true}
+    />
+    ```
+  </Step>
+</Steps>
+
+## Key features
+
+- **10 PBR material presets** — default, plastic, metal, glass, rubber, chrome, gold, clay, emissive, holographic
+- **7 loop animations** — spin, float, pulse, wobble, spinFloat, swing, or none
+- **Intro animations** — zoom, fade, or none with configurable duration and easing
+- **Texture mapping** — apply any image URL with repeat, rotation, and UV offset controls
+- **Interactive controls** — drag to rotate with momentum, cursor-orbit follow, optional scroll zoom
+- **10 Google Fonts** for text-to-3D rendering
+- **Async geometry processing** with `onLoadingChange` progress callback
+- **Visual editor** at [3dsvg.design](https://3dsvg.design) for no-code design and embed code export
+
+<Note>
+  3dsvg requires a browser environment with WebGL support. For Next.js and other SSR frameworks, use a dynamic import with `ssr: false`. See the [Next.js guide](/nextjs) for details.
+</Note>

@@ -1,0 +1,157 @@
+---
+title: "Material presets and resolveMaterial API"
+description: "Reference for materialPresets and resolveMaterial. Understand how PBR material properties are constructed from preset names and user overrides."
+---
+
+The material system in 3dsvg is built on two exports: `materialPresets`, a record of 10 named physically-based material definitions, and `resolveMaterial`, a function that merges a preset with user-supplied overrides to produce the `MaterialSettings` object consumed by `ExtrudedSVG`.
+
+## Import
+
+```typescript
+import { materialPresets, resolveMaterial } from "3dsvg/materials";
+```
+
+These are also re-exported from the main entry point:
+
+```typescript
+import { materialPresets, resolveMaterial } from "3dsvg";
+```
+
+---
+
+## MaterialSettings
+
+`MaterialSettings` is the resolved material descriptor passed directly to `ExtrudedSVG` and `SVG3DScene`.
+
+```typescript
+export interface MaterialSettings {
+  preset: MaterialPreset;
+  metalness: number;
+  roughness: number;
+  opacity: number;
+  transparent: boolean;
+  wireframe: boolean;
+}
+```
+
+`transparent` is derived automatically: it is `true` if the preset has `transparent: true` or if `opacity` is less than `1`.
+
+---
+
+## materialPresets
+
+`materialPresets` maps every `MaterialPreset` name to a `MaterialPresetData` object with the base PBR values for that preset.
+
+```typescript
+export interface MaterialPresetData {
+  label: string;
+  metalness: number;
+  roughness: number;
+  opacity: number;
+  transparent: boolean;
+  emissiveIntensity?: number;
+  clearcoat?: number;
+}
+
+export const materialPresets: Record<MaterialPreset, MaterialPresetData> = {
+  default:     { label: "Default",    metalness: 0.15, roughness: 0.35, opacity: 1,    transparent: false },
+  plastic:     { label: "Plastic",    metalness: 0.0,  roughness: 0.3,  opacity: 1,    transparent: false },
+  metal:       { label: "Metal",      metalness: 0.9,  roughness: 0.2,  opacity: 1,    transparent: false },
+  glass:       { label: "Glass",      metalness: 0.1,  roughness: 0.05, opacity: 0.35, transparent: true  },
+  rubber:      { label: "Rubber",     metalness: 0.0,  roughness: 0.9,  opacity: 1,    transparent: false },
+  chrome:      { label: "Chrome",     metalness: 1.0,  roughness: 0.05, opacity: 1,    transparent: false },
+  gold:        { label: "Gold",       metalness: 1.0,  roughness: 0.25, opacity: 1,    transparent: false },
+  clay:        { label: "Clay",       metalness: 0.0,  roughness: 1.0,  opacity: 1,    transparent: false },
+  emissive:    { label: "Emissive",   metalness: 0.0,  roughness: 0.5,  opacity: 1,    transparent: false, emissiveIntensity: 0.8 },
+  holographic: { label: "Holo",       metalness: 0.8,  roughness: 0.1,  opacity: 0.7,  transparent: true,  clearcoat: 1 },
+};
+```
+
+### Preset quick-reference
+
+| Preset | Metalness | Roughness | Opacity | Transparent | Notes |
+|---|---|---|---|---|---|
+| `default` | 0.15 | 0.35 | 1 | No | General-purpose starting point |
+| `plastic` | 0.0 | 0.3 | 1 | No | Non-metallic, slightly glossy |
+| `metal` | 0.9 | 0.2 | 1 | No | Reflective brushed metal |
+| `glass` | 0.1 | 0.05 | 0.35 | Yes | Transmissive, low roughness |
+| `rubber` | 0.0 | 0.9 | 1 | No | Fully diffuse, matte |
+| `chrome` | 1.0 | 0.05 | 1 | No | Mirror-like reflection |
+| `gold` | 1.0 | 0.25 | 1 | No | Color is overridden to `#d4a017` |
+| `clay` | 0.0 | 1.0 | 1 | No | Maximum roughness, zero metalness |
+| `emissive` | 0.0 | 0.5 | 1 | No | Glows with `emissiveIntensity: 0.8` |
+| `holographic` | 0.8 | 0.1 | 0.7 | Yes | Clearcoat + partial transparency |
+
+<Note>
+  The `gold` preset ignores the `color` prop and always applies `#d4a017` as the base color. The `emissive` preset uses the `color` prop as the emissive color instead of the surface color.
+</Note>
+
+---
+
+## resolveMaterial
+
+`resolveMaterial` merges a preset's base values with optional per-property overrides and returns a complete `MaterialSettings` object.
+
+### Signature
+
+```typescript
+function resolveMaterial(
+  preset: MaterialPreset,
+  overrides: {
+    metalness?: number;
+    roughness?: number;
+    opacity?: number;
+    wireframe?: boolean;
+  }
+): MaterialSettings
+```
+
+### Behavior
+
+- Any key present in `overrides` replaces the corresponding preset value.
+- Omitted keys fall back to the preset's default.
+- `transparent` is computed automatically: `base.transparent || opacity < 1`.
+- `wireframe` defaults to `false` if not supplied in overrides.
+
+---
+
+## Code example
+
+```tsx
+import { materialPresets, resolveMaterial } from "3dsvg/materials";
+import { SVG3DScene } from "3dsvg/scene";
+import { useRef } from "react";
+import * as THREE from "three";
+
+// Inspect a preset's raw values
+console.log(materialPresets.chrome);
+// { label: "Chrome", metalness: 1.0, roughness: 0.05, opacity: 1, transparent: false }
+
+// Build a semi-transparent chrome material
+const settings = resolveMaterial("chrome", { opacity: 0.6 });
+// {
+//   preset: "chrome",
+//   metalness: 1.0,
+//   roughness: 0.05,
+//   opacity: 0.6,
+//   transparent: true,   ← derived because opacity < 1
+//   wireframe: false,
+// }
+
+// Pass the resolved settings to SVG3DScene directly
+const groupRef = useRef<THREE.Group>(null);
+
+<SVG3DScene
+  svgString={mySvg}
+  materialSettings={settings}
+  color="#aaddff"
+  depth={1}
+  smoothness={0.2}
+  // …other required props
+/>
+
+// Combine two presets: start from metal, dial up roughness like rubber
+const customRoughMetal = resolveMaterial("metal", {
+  roughness: materialPresets.rubber.roughness,
+});
+```

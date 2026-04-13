@@ -1,0 +1,167 @@
+---
+title: "3dsvg.design visual editor guide"
+description: "The 3dsvg.design visual editor lets you design 3D objects without code and export PNG, video, GLB, OBJ, STL, or ready-to-paste React embed code."
+---
+
+The [3dsvg.design](https://3dsvg.design) visual editor gives you a no-code environment for designing 3D objects and exporting them in any format. It runs the same `<SVG3D>` engine as the npm package — every setting you adjust in the editor maps directly to a prop, and the embed code panel reflects your exact configuration as copy-ready JSX.
+
+## Input methods
+
+The editor supports four ways to bring content onto the canvas.
+
+<CardGroup cols={2}>
+  <Card title="Text" icon="font">
+    Type any string and choose from 10 built-in Google Fonts: DM Sans, Bebas Neue, Playfair Display, Righteous, Black Ops One, Permanent Marker, Rubik Mono One, Pacifico, Oswald, and Archivo Black.
+  </Card>
+  <Card title="Pixel editor" icon="grid-2x2">
+    Draw pixel art directly in the browser. Each filled pixel becomes an extruded 3D block on the canvas.
+  </Card>
+  <Card title="SVG code" icon="code">
+    Paste raw SVG markup into the code editor. The canvas updates instantly as you type or paste.
+  </Card>
+  <Card title="File upload" icon="upload">
+    Click to upload an SVG file, or drag and drop one anywhere on the page. The file loads immediately.
+  </Card>
+</CardGroup>
+
+<Tip>
+  SVG paths must have a non-transparent fill color. Paths with `fill="none"` are invisible to the extrusion engine and will not appear in the 3D scene.
+</Tip>
+
+## Settings panel
+
+Click the gear button in the bottom-right corner to open the settings panel. It slides in from the right and contains seven collapsible sections.
+
+<AccordionGroup>
+  <Accordion title="Shape">
+    Controls the geometry of the 3D object.
+
+    - **Depth** — How thick the extrusion is. Range: 0.5 (flat) to 10 (very deep). Default: `1`.
+    - **Smoothness** — Bevel and curve quality. Range: 0–1. Higher values produce rounder edges but increase geometry complexity. Default: `0.2`.
+    - **Color** — Base hex color applied to the surface. Default: `#ffffff`.
+    - **Background color** — Canvas background. Independent of the exported PNG background option.
+  </Accordion>
+
+  <Accordion title="Transform">
+    Adjusts the camera and initial object orientation.
+
+    - **Rotation X / Y / Z** — Initial rotation of the object in each axis (radians).
+    - **Zoom** — Camera distance from the object. Default: `8`.
+    - **Reset position** — Returns the camera and object to their default state.
+  </Accordion>
+
+  <Accordion title="Material">
+    Chooses the PBR material preset and fine-tunes its properties.
+
+    | Preset | Character |
+    |--------|-----------|
+    | Default | Balanced, works with any color |
+    | Plastic | Smooth, non-reflective |
+    | Metal | Brushed, high metalness |
+    | Glass | Transparent with refraction |
+    | Rubber | Fully matte, soft |
+    | Chrome | Mirror-like reflections |
+    | Gold | High metalness, gold tint |
+    | Clay | Zero metalness, fully matte |
+    | Emissive | Self-illuminated glow |
+    | Holographic | Transparent with clearcoat |
+
+    The **Advanced** sub-section exposes manual **Metalness**, **Roughness**, and **Opacity** sliders to override preset values. The **Wireframe** toggle switches to a mesh rendering mode.
+  </Accordion>
+
+  <Accordion title="Texture">
+    Maps an image onto the 3D surface.
+
+    Choose from 10 procedural texture presets, upload your own image file, or clear the active texture. When a texture is active, the **Transform** sub-section appears with controls for repeat, rotation, and UV offset.
+
+    <Note>
+      When a texture is set, the base color is overridden to white so the texture renders at full fidelity. Set the **Color** prop after clearing the texture if you want a tinted surface without a texture.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Animation">
+    Sets a looping animation on the object.
+
+    - **Type** — `none`, `spin`, `float`, `pulse`, `wobble`, `swing`, or `spinFloat`.
+    - **Speed** — Multiplier applied to the animation rate. Visible when type is not `none`.
+    - **Reverse** — Flips the animation direction (available for `spin`, `spinFloat`, `wobble`, and `swing`).
+  </Accordion>
+
+  <Accordion title="Interaction">
+    Controls how users interact with the canvas.
+
+    - **Cursor orbit** — The object subtly follows the cursor position. Default: on.
+    - **Draggable** — Enables drag-to-rotate.
+    - **Scroll zoom** — Allows scroll-wheel zooming. Disabled by default to prevent hijacking page scroll.
+  </Accordion>
+
+  <Accordion title="Lighting">
+    Configures the scene's key light and ambient fill.
+
+    - **Key light position (X / Y / Z)** — Position of the main directional light. Default: `[5, 8, 5]`.
+    - **Key intensity** — Brightness of the key light. Default: `1.2`.
+    - **Ambient intensity** — Uniform fill light strength. Default: `0.3`.
+    - **Shadows** — Toggle contact shadows beneath the object.
+  </Accordion>
+</AccordionGroup>
+
+## Interactive canvas
+
+The canvas supports several interaction modes:
+
+- **Drag to rotate** — Click and drag to spin the object. Releasing with momentum keeps it spinning briefly.
+- **Scroll to zoom** — Available when **Scroll zoom** is enabled in the Interaction section.
+- **Cursor-follow orbit** — With cursor orbit enabled, the object tilts subtly as you move your cursor across the canvas.
+- **Responsive zoom** — On narrow or portrait viewports, the camera automatically zooms out to keep the full object visible.
+
+## Camera mode
+
+Click the camera icon to enter **camera mode**, which overlays an iPhone-style viewfinder on the canvas:
+
+- **Aspect ratio picker** — Choose from common ratios (square, landscape, portrait, or freeform).
+- **Shutter button** — Captures a PNG of the current canvas view.
+- **Viewfinder overlay** — Shows the exact crop area before you capture.
+
+## Export options
+
+The export bar at the top of the page provides access to all output formats.
+
+<CardGroup cols={2}>
+  <Card title="PNG" icon="image">
+    Export a still image up to 4K resolution. Choose transparent background or a solid fill color.
+  </Card>
+  <Card title="Video" icon="video">
+    Capture a looping video at 60 fps. Set in/out points with the iOS-style trim UI. Export as MP4 (converted via FFmpeg WASM in the browser) or WebM. Quality control slider adjusts bitrate.
+  </Card>
+  <Card title="3D model" icon="cube">
+    Download the scene as **GLB** (materials and color preserved), **STL** (optimized for 3D printing), **OBJ**, or **PLY**.
+  </Card>
+  <Card title="Embed code" icon="code">
+    Copies a ready-to-paste `<SVG3D>` JSX snippet that reflects every current editor setting as explicit props.
+  </Card>
+</CardGroup>
+
+## Embed code
+
+The embed code panel generates a complete `<SVG3D>` component with all props filled in from your current editor state. Paste it directly into any React project that has `3dsvg` installed.
+
+```tsx
+import { SVG3D } from "3dsvg";
+
+<SVG3D
+  text="Hello"
+  font="Bebas Neue"
+  material="chrome"
+  animate="spin"
+  depth={2}
+  color="#ffffff"
+  lightPosition={[5, 8, 5]}
+  lightIntensity={1.2}
+  ambientIntensity={0.3}
+  shadow={true}
+/>
+```
+
+<Tip>
+  The embed code always matches what you see in the editor — it uses the exact same `<SVG3D>` component from the npm package with no hidden overrides.
+</Tip>

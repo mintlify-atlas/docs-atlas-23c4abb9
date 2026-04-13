@@ -1,0 +1,99 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "3dsvg",
+  "projectDescription": "An npm library that turns SVGs and text into interactive React 3D components with PBR materials, animations, and a companion visual editor.",
+  "theme": "luma",
+  "primaryColor": "#4e45e5",
+  "lightColor": "#a4a5f4",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "nextjs"
+            ]
+          },
+          {
+            "group": "Using SVG3D",
+            "pages": [
+              "content",
+              "materials",
+              "animations",
+              "lighting-camera",
+              "interaction",
+              "events"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "web-editor",
+              "examples",
+              "troubleshooting"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Component",
+            "pages": [
+              "api/svg3d",
+              "api/props-reference"
+            ]
+          },
+          {
+            "group": "Internals",
+            "pages": [
+              "api/scene",
+              "api/materials",
+              "api/controls",
+              "api/types"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Single <SVG3D> React component — drop-in 3D from any SVG or text string",
+    "10 PBR material presets: default, plastic, metal, glass, rubber, chrome, gold, clay, emissive, holographic",
+    "7 loop animations: spin, float, pulse, wobble, spinFloat, swing, none",
+    "Texture mapping with repeat, rotation, and UV offset controls",
+    "Configurable key light, ambient light, and contact shadows",
+    "Interactive controls: drag to rotate, scroll zoom, cursor-orbit follow",
+    "Intro animations: zoom, fade, or none with customizable duration and easing",
+    "10 Google Fonts supported for text-to-3D rendering via opentype.js",
+    "Visual editor at 3dsvg.design with PNG/video/GLB/OBJ/STL export",
+    "Async geometry processing with onLoadingChange progress callback"
+  ],
+  "publicApiSurface": [
+    "SVG3D (component)",
+    "SVG3DProps (interface)",
+    "MaterialPreset (type)",
+    "defaultProps",
+    "SVG3DScene (component)",
+    "ExtrudedSVG (component)",
+    "useExtrudedGeometry (hook)",
+    "SVG3DSceneProps (interface)",
+    "ExtrudedSVGProps (interface)",
+    "IntroAnimation (component)",
+    "LoopAnimation (component)",
+    "SmoothControls (component)",
+    "introComplete (function)",
+    "AnimationType (type)",
+    "materialPresets",
+    "resolveMaterial (function)",
+    "MaterialSettings (interface)",
+    "useFont (hook)",
+    "textToSvg (function)"
+  ]
+}

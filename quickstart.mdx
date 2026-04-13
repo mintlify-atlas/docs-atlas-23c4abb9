@@ -1,80 +1,109 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Get started with 3dsvg"
+description: "Learn how to install 3dsvg and its peer dependencies, then render your first interactive 3D SVG or text component in a React app."
 ---
 
-## Get started in three steps
+3dsvg is a React component library that turns SVGs, SVG markup, and text into interactive 3D objects. It wraps Three.js and React Three Fiber behind a single `<SVG3D>` component — you provide content and props, and it handles geometry extrusion, lighting, materials, and animation.
 
-Get your documentation site running locally and make your first customization.
+## Installation
 
-### Step 1: Set up your local environment
+Install 3dsvg along with its peer dependencies:
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+<CodeGroup>
 
-### Step 2: Deploy your changes
+```bash npm
+npm install 3dsvg three @react-three/fiber @react-three/drei
+```
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+```bash yarn
+yarn add 3dsvg three @react-three/fiber @react-three/drei
+```
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+```bash pnpm
+pnpm add 3dsvg three @react-three/fiber @react-three/drei
+```
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+</CodeGroup>
 
-### Step 3: Go live
+<Note>
+  Peer dependencies required: `react`, `react-dom`, `three`, `@react-three/fiber`, `@react-three/drei`. These must be installed in your project alongside `3dsvg`.
+</Note>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+## Render your first component
+
+<Steps>
+  <Step title="Install the package">
+    Run the install command above for your package manager. Ensure all five peer dependencies are present in your `package.json`.
+  </Step>
+  <Step title="Import SVG3D">
+    Import the component from the `3dsvg` package in your React file.
+
+    ```tsx
+    import { SVG3D } from "3dsvg";
+    ```
+  </Step>
+  <Step title="Render a 3D object">
+    Drop `<SVG3D>` into your JSX. Pass either `text` or `svg` as the content prop. The component handles everything else.
+
+    ```tsx
+    export default function App() {
+      return (
+        <div style={{ width: "100%", height: 400 }}>
+          <SVG3D text="Hello" animate="spin" />
+        </div>
+      );
+    }
+    ```
+  </Step>
+</Steps>
+
+## Code examples
+
+The four main ways to provide content to `<SVG3D>`:
+
+<CodeGroup>
+
+```tsx 3D text
+import { SVG3D } from "3dsvg";
+
+// Renders "Hello" extruded in 3D with a continuous spin animation
+<SVG3D text="Hello" animate="spin" />
+```
+
+```tsx SVG from public folder
+import { SVG3D } from "3dsvg";
+
+// Loads /logo.svg, applies a gold material, and floats it
+<SVG3D svg="/logo.svg" material="gold" animate="float" />
+```
+
+```tsx Inline SVG markup
+import { SVG3D } from "3dsvg";
+
+// Passes raw SVG markup directly as a string
+<SVG3D svg='<svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5z"/></svg>' />
+```
+
+```tsx Remote URL
+import { SVG3D } from "3dsvg";
+
+// Fetches an SVG from a remote URL and applies a metal material
+<SVG3D svg="https://cdn.example.com/icon.svg" material="metal" />
+```
+
+</CodeGroup>
+
+<Tip>
+  Browsers limit WebGL contexts to roughly 8–16 per page. Keep the number of `<SVG3D>` instances on a single page to 3–4 to stay within that budget and avoid lost contexts.
+</Tip>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Use with Next.js" icon="n" href="/nextjs">
+    3dsvg requires WebGL, which is browser-only. Learn how to use `next/dynamic` with `ssr: false` for safe SSR integration.
+  </Card>
+  <Card title="Props reference" icon="list" href="/api/props-reference">
+    Browse every prop — materials, animations, lighting, camera, interaction, textures, and events.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

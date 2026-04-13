@@ -1,0 +1,118 @@
+---
+title: "PBR material presets for 3D SVGs"
+description: "3dsvg includes 10 physically-based rendering presets. Learn how to pick a preset and fine-tune metalness, roughness, opacity, and wireframe mode."
+---
+
+`SVG3D` uses physically-based rendering (PBR) materials powered by Three.js. Ten presets cover the most common surface types — from matte clay to mirror chrome — and every preset can be fine-tuned with individual override props. You can also apply image textures on top of any preset.
+
+## Material presets
+
+Set the `material` prop to one of the 10 preset names. The default is `"default"`.
+
+<ParamField path="material" type="string" default="default">
+  Material preset name. One of: `default`, `plastic`, `metal`, `glass`, `rubber`, `chrome`, `gold`, `clay`, `emissive`, `holographic`.
+</ParamField>
+
+| Preset | Metalness | Roughness | Opacity | Notes |
+|--------|-----------|-----------|---------|-------|
+| `default` | 0.15 | 0.35 | 1.0 | Balanced starting point |
+| `plastic` | 0.0 | 0.3 | 1.0 | Smooth, non-reflective |
+| `metal` | 0.9 | 0.2 | 1.0 | Brushed metal |
+| `glass` | 0.1 | 0.05 | 0.35 | Transparent with refraction |
+| `rubber` | 0.0 | 0.9 | 1.0 | Matte, soft |
+| `chrome` | 1.0 | 0.05 | 1.0 | Mirror-like reflections |
+| `gold` | 1.0 | 0.25 | 1.0 | Gold tint applied automatically |
+| `clay` | 0.0 | 1.0 | 1.0 | Fully matte |
+| `emissive` | 0.0 | 0.5 | 1.0 | Self-illuminated glow |
+| `holographic` | 0.8 | 0.1 | 0.7 | Transparent with clearcoat |
+
+```tsx
+<SVG3D svg="/logo.svg" material="gold" />
+<SVG3D text="Chrome" material="chrome" />
+<SVG3D text="Ghost" material="glass" />
+```
+
+## Override props
+
+Each preset has sensible defaults, but you can override any individual value. Override props take effect on top of the selected preset — they do not replace the entire preset.
+
+<ParamField path="metalness" type="number">
+  Override the preset metalness. Range `0` (non-metallic) to `1` (fully metallic).
+</ParamField>
+
+<ParamField path="roughness" type="number">
+  Override the preset roughness. Range `0` (mirror smooth) to `1` (fully diffuse).
+</ParamField>
+
+<ParamField path="opacity" type="number">
+  Override the preset opacity. Range `0` (invisible) to `1` (fully opaque). Any value below `1` enables glass-like transmission rendering.
+</ParamField>
+
+<ParamField path="wireframe" type="boolean" default="false">
+  Render the mesh as a wireframe instead of a solid surface. Useful for debugging geometry or as a stylistic effect.
+</ParamField>
+
+```tsx
+{/* Metal preset with extra roughness for a worn look */}
+<SVG3D
+  text="Worn"
+  material="metal"
+  roughness={0.7}
+/>
+
+{/* Plastic with slight transparency */}
+<SVG3D
+  svg="/badge.svg"
+  material="plastic"
+  opacity={0.6}
+/>
+
+{/* Wireframe mode */}
+<SVG3D
+  text="Grid"
+  material="default"
+  wireframe={true}
+/>
+```
+
+<Note>
+  Setting `opacity` below `1` activates transparent rendering on any preset, not just `glass` or `holographic`. This gives any surface a glass-like transmission effect.
+</Note>
+
+## Texture props
+
+You can map an image texture onto any material preset. When a texture is applied, the base `color` is automatically overridden to white so the texture renders at full fidelity without a color tint.
+
+<ParamField path="texture" type="string">
+  URL of an image to map onto the 3D surface. Accepts any browser-loadable image format.
+</ParamField>
+
+<ParamField path="textureRepeat" type="number" default="1">
+  How many times the texture tiles across the surface in both axes.
+</ParamField>
+
+<ParamField path="textureRotation" type="number" default="0">
+  Texture rotation in radians. Use `Math.PI / 2` for a 90-degree rotation.
+</ParamField>
+
+<ParamField path="textureOffset" type="[number, number]" default="[0, 0]">
+  UV offset as `[x, y]`. Shifts the texture across the surface without changing its scale or rotation.
+</ParamField>
+
+```tsx
+{/* Marble texture tiled twice */}
+<SVG3D
+  svg="https://cdn.example.com/icon.svg"
+  material="default"
+  texture="https://example.com/marble.jpg"
+  textureRepeat={2}
+/>
+
+{/* Rotated and offset texture */}
+<SVG3D
+  text="Texture"
+  texture="/wood-grain.jpg"
+  textureRotation={Math.PI / 4}
+  textureOffset={[0.1, 0.2]}
+/>
+```

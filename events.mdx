@@ -1,0 +1,121 @@
+---
+title: "Events and callbacks in 3dsvg"
+description: "3dsvg fires onReady, onAnimationComplete, and onLoadingChange callbacks. Use these to show custom loading UI, trigger effects, and track render state."
+---
+
+`SVG3D` exposes three event callbacks that let you hook into the component lifecycle: one for when the scene is ready, one for when the intro animation finishes, and one for tracking geometry processing progress. Two advanced props give you low-level access to the underlying WebGL canvas and the ability to inject additional 3D content into the scene.
+
+## Event props
+
+### onReady
+
+<ParamField path="onReady" type="() => void">
+  Fires once when the WebGL context is initialized and the first frame has been rendered. Use this to remove a loading skeleton, start a page transition, or trigger any effect that should happen as soon as the 3D scene is visible.
+</ParamField>
+
+```tsx
+<SVG3D
+  svg="/logo.svg"
+  onReady={() => {
+    console.log("Scene is live");
+    document.querySelector(".skeleton")?.remove();
+  }}
+/>
+```
+
+### onAnimationComplete
+
+<ParamField path="onAnimationComplete" type="() => void">
+  Fires once when the intro animation finishes. Not called when `intro="none"` — skipping the intro means there is no animation to complete. Use this to start secondary animations or reveal content that should appear after the 3D entrance.
+</ParamField>
+
+```tsx
+<SVG3D
+  text="Hello"
+  intro="zoom"
+  introDuration={2}
+  onAnimationComplete={() => {
+    console.log("Intro done");
+    setShowContent(true);
+  }}
+/>
+```
+
+### onLoadingChange
+
+<ParamField path="onLoadingChange" type="(loading: boolean, progress: number) => void">
+  Fires during asynchronous geometry processing. `loading` is `true` while the geometry is being built and `false` when processing is complete. `progress` is a number from `0` to `100` indicating how many paths have been processed.
+</ParamField>
+
+#### How async geometry processing works
+
+For SVGs with many paths, `SVG3D` processes the geometry in batches across multiple animation frames. This keeps the browser responsive during load — the page stays interactive instead of freezing while all the geometry is computed at once. The `onLoadingChange` callback fires after each batch so you can display a progress indicator.
+
+```tsx
+import { useState } from "react";
+
+export function LogoWithLoader() {
+  const [loading, setLoading] = useState(true);
+  const [progress, setProgress] = useState(0);
+
+  return (
+    <div style={{ position: "relative" }}>
+      {loading && (
+        <div className="loader">
+          Loading… {progress}%
+        </div>
+      )}
+      <SVG3D
+        svg="/complex-illustration.svg"
+        onLoadingChange={(isLoading, pct) => {
+          setLoading(isLoading);
+          setProgress(Math.round(pct));
+        }}
+      />
+    </div>
+  );
+}
+```
+
+<Note>
+  For simple SVGs with a handful of paths, the geometry processes in a single frame and `onLoadingChange` will fire immediately with `loading=false`. The callback is most useful for complex illustrations with dozens or hundreds of individual paths.
+</Note>
+
+## Advanced props
+
+### registerCanvas
+
+<ParamField path="registerCanvas" type="(canvas: HTMLCanvasElement) => void">
+  Callback that receives the underlying WebGL `<canvas>` element after it is mounted. Use this to apply custom post-processing, capture screenshots, or integrate with other WebGL libraries that need direct canvas access.
+</ParamField>
+
+```tsx
+<SVG3D
+  text="Canvas"
+  registerCanvas={(canvas) => {
+    // Take a screenshot
+    const dataUrl = canvas.toDataURL("image/png");
+    console.log("Canvas size:", canvas.width, canvas.height);
+  }}
+/>
+```
+
+### children
+
+<ParamField path="children" type="React.ReactNode">
+  Additional React Three Fiber elements rendered inside the same scene. Use this to add custom lights, meshes, helpers, or any other `@react-three/fiber` components alongside the extruded SVG geometry.
+</ParamField>
+
+```tsx
+import { SVG3D } from "3dsvg";
+import { SpotLight } from "@react-three/drei";
+
+<SVG3D text="Custom scene">
+  {/* Add a colored spot light to the scene */}
+  <SpotLight
+    position={[0, 5, 0]}
+    color="#ff6030"
+    intensity={2}
+  />
+</SVG3D>
+```

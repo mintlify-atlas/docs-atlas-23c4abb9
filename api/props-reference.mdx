@@ -1,0 +1,118 @@
+---
+title: "All SVG3D props at a glance"
+description: "Quick-reference table for every SVG3D prop with type, default value, and one-line description. Covers all 40+ props across all categories."
+---
+
+This page lists every prop accepted by the `SVG3D` component in a single place. Types and defaults are taken directly from the `SVG3DProps` interface in `src/types.ts`. For full explanations, examples, and behavior notes for each category, see the [SVG3D component API](/api/svg3d) page or the dedicated guide pages linked at the bottom.
+
+## Content props
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `text` | `string` | — | Text to render as an extruded 3D object |
+| `font` | `string` | `"DM Sans"` | Google Font name used for text-to-SVG conversion |
+| `svg` | `string` | — | Raw SVG markup or a URL (`/path.svg`, `https://...`, `./path.svg`) |
+| `svgString` | `string` | — | **Deprecated.** Use `svg` instead |
+
+<Note>
+  If both `text` and `svg` are provided, `svg` takes priority.
+</Note>
+
+## Shape props
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `depth` | `number` | `1` | Extrusion depth along the Z axis |
+| `smoothness` | `number` | `0.2` | Bevel and curve quality, `0`–`1` |
+| `color` | `string` | `"#ffffff"` | Base surface color as a CSS hex string |
+
+## Material props
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `material` | `MaterialPreset` | `"default"` | Material preset (`default`, `plastic`, `metal`, `glass`, `rubber`, `chrome`, `gold`, `clay`, `emissive`, `holographic`) |
+| `metalness` | `number` | `0.15` | Metalness override, `0`–`1` (overrides preset) |
+| `roughness` | `number` | `0.35` | Roughness override, `0`–`1` (overrides preset) |
+| `opacity` | `number` | `1` | Opacity override, `0`–`1`; below `1` enables glass-like transmission |
+| `wireframe` | `boolean` | `false` | Render mesh edges only, no filled faces |
+
+## Texture props
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `texture` | `string` | — | Image URL to map onto the 3D surface |
+| `textureRepeat` | `number` | `1` | Number of times the texture tiles in U and V |
+| `textureRotation` | `number` | `0` | Texture rotation in radians |
+| `textureOffset` | `[number, number]` | `[0, 0]` | UV offset `[x, y]` applied to the texture |
+
+## Lighting props
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `lightPosition` | `[number, number, number]` | `[5, 8, 5]` | Key light position `[x, y, z]` in scene space |
+| `lightIntensity` | `number` | `1.2` | Key light brightness |
+| `ambientIntensity` | `number` | `0.3` | Ambient fill light brightness |
+| `shadow` | `boolean` | `true` | Enable contact shadows beneath the object |
+
+## Camera props
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `rotationX` | `number` | `0` | Initial X-axis rotation in radians |
+| `rotationY` | `number` | `0` | Initial Y-axis rotation in radians |
+| `zoom` | `number` | `8` | Camera Z distance; auto-adjusts on narrow viewports |
+| `fov` | `number` | `50` | Vertical field of view in degrees |
+
+## Interaction props
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `interactive` | `boolean` | `true` | Master toggle; `false` disables drag, zoom, and cursor orbit |
+| `cursorOrbit` | `boolean` | `true` | Object subtly follows the cursor |
+| `orbitStrength` | `number` | `0.15` | Cursor-follow strength in radians |
+| `draggable` | `boolean` | `true` | Allow click-and-drag to rotate |
+| `scrollZoom` | `boolean` | `false` | Allow scroll to zoom (off by default to avoid hijacking page scroll) |
+| `resetOnIdle` | `boolean` | `false` | Return to default position after inactivity |
+| `resetDelay` | `number` | `2` | Seconds of inactivity before reset triggers |
+
+## Loop animation props
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `animate` | `"none" \| "spin" \| "float" \| "pulse" \| "wobble" \| "spinFloat" \| "swing"` | `"none"` | Continuous loop animation |
+| `animateSpeed` | `number` | `1` | Speed multiplier for the loop animation |
+| `animateReverse` | `boolean` | `false` | Reverse the loop animation direction |
+
+## Intro animation props
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `intro` | `"zoom" \| "fade" \| "none"` | `"zoom"` | Entrance animation played once on mount |
+| `introDuration` | `number` | `2.5` | Duration of the intro animation in seconds |
+| `introFrom` | `{ zoom?: number; opacity?: number }` | `{ zoom: 18, opacity: 0 }` | Starting state of the intro animation |
+| `introTo` | `{ zoom?: number; opacity?: number }` | `{ zoom: [zoom], opacity: 1 }` | Ending state of the intro animation |
+
+## Layout props
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `width` | `string \| number` | `"100%"` | Container width (CSS value or pixel number) |
+| `height` | `string \| number` | `"100%"` | Container height (CSS value or pixel number) |
+| `background` | `string` | `"transparent"` | Canvas background color |
+| `className` | `string` | — | CSS class applied to the outer wrapper `<div>` |
+
+## Event and advanced props
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `onReady` | `() => void` | — | Fires when WebGL is ready and the first frame is rendered |
+| `onAnimationComplete` | `() => void` | — | Fires when the intro animation finishes |
+| `onLoadingChange` | `(loading: boolean, progress: number) => void` | — | Fires during async geometry processing; `progress` is `0`–`100` |
+| `registerCanvas` | `(canvas: HTMLCanvasElement) => void` | — | Callback with the raw WebGL canvas element |
+| `resetKey` | `number` | — | Increment to programmatically reset position and rotation |
+| `children` | `React.ReactNode` | — | Extra React Three Fiber elements rendered inside the scene |
+
+<Tip>
+  For full explanations and code examples for each prop category, see the dedicated guide pages:
+  [Content](/content) · [Materials](/materials) · [Animations](/animations) · [Lighting & camera](/lighting-camera) · [Interaction](/interaction) · [Events](/events)
+</Tip>

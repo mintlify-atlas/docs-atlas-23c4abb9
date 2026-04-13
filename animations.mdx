@@ -1,0 +1,119 @@
+---
+title: "Animations and intro effects in 3dsvg"
+description: "3dsvg supports 7 loop animation types and 3 intro animations. Configure speed, direction, and custom easing for smooth 3D motion in React."
+---
+
+`SVG3D` includes two independent animation systems: a loop animation that runs continuously after the scene loads, and an intro animation that plays once when the component first renders. Both systems are driven by `useFrame` inside the Three.js render loop, so they run at native frame rate without any CSS or JavaScript timers.
+
+## Loop animations
+
+Set the `animate` prop to start a looping animation. The default is `"none"`.
+
+<ParamField path="animate" type="string" default="none">
+  Loop animation type. One of: `none`, `spin`, `float`, `pulse`, `wobble`, `spinFloat`, `swing`.
+</ParamField>
+
+| Type | Behavior |
+|------|----------|
+| `none` | No loop animation |
+| `spin` | Continuous Y-axis rotation |
+| `float` | Sinusoidal vertical bob |
+| `pulse` | Rhythmic scale breathe |
+| `wobble` | Side-to-side Z-axis tilt |
+| `spinFloat` | Spin and float combined |
+| `swing` | Pendulum Y-axis swing |
+
+```tsx
+{/* Spinning gold logo */}
+<SVG3D svg="/logo.svg" material="gold" animate="spin" />
+
+{/* Floating text */}
+<SVG3D text="Hover" animate="float" />
+
+{/* Pulsing badge */}
+<SVG3D svg="/badge.svg" animate="pulse" />
+```
+
+### Speed and direction
+
+<ParamField path="animateSpeed" type="number" default="1">
+  Speed multiplier for the loop animation. Values above `1` speed up the animation; values below `1` slow it down.
+</ParamField>
+
+<ParamField path="animateReverse" type="boolean" default="false">
+  Reverse the animation direction. For `spin`, this rotates left instead of right. For `float`, this inverts the vertical phase.
+</ParamField>
+
+```tsx
+{/* Fast reverse spin */}
+<SVG3D
+  text="Zoom"
+  animate="spin"
+  animateSpeed={2.5}
+  animateReverse={true}
+/>
+
+{/* Slow swing */}
+<SVG3D
+  svg="/pendulum.svg"
+  animate="swing"
+  animateSpeed={0.4}
+/>
+```
+
+## Intro animations
+
+The intro animation plays once when the component first renders, before the loop animation begins. The default is `"zoom"`.
+
+<ParamField path="intro" type="string" default="zoom">
+  Intro animation type. One of: `zoom`, `fade`, `none`.
+</ParamField>
+
+| Type | Behavior |
+|------|----------|
+| `zoom` | Camera eases in from a far distance while the canvas fades in |
+| `fade` | Camera stays at final position; canvas fades in |
+| `none` | No intro — the scene appears immediately |
+
+<ParamField path="introDuration" type="number" default="2.5">
+  Duration of the intro animation in seconds.
+</ParamField>
+
+<ParamField path="introFrom" type="object" default='{ zoom: 18, opacity: 0 }'>
+  Starting state of the intro animation. Accepts `zoom` (camera Z distance) and `opacity` (canvas opacity, 0–1).
+</ParamField>
+
+<ParamField path="introTo" type="object" default='{ zoom: 8, opacity: 1 }'>
+  Ending state of the intro animation. Defaults to the current `zoom` prop value for the camera distance.
+</ParamField>
+
+The intro easing uses an `easeOutQuart` curve — it starts fast and decelerates smoothly to the final position.
+
+```tsx
+{/* Fast fade-in, no zoom */}
+<SVG3D
+  text="Fast"
+  intro="fade"
+  introDuration={0.8}
+/>
+
+{/* Zoom from very far away */}
+<SVG3D
+  svg="/star.svg"
+  intro="zoom"
+  introDuration={3}
+  introFrom={{ zoom: 30, opacity: 0 }}
+  introTo={{ zoom: 6, opacity: 1 }}
+/>
+
+{/* Skip intro entirely for static embeds */}
+<SVG3D
+  text="Static"
+  intro="none"
+  interactive={false}
+/>
+```
+
+<Tip>
+  Use `intro="none"` when embedding `SVG3D` in a page where the element is already visible below the fold. This prevents the intro animation from playing before the user has scrolled to it.
+</Tip>

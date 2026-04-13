@@ -1,0 +1,332 @@
+---
+title: "SVG3D component API reference"
+description: "Complete API documentation for the SVG3D React component: content, shape, material, texture, lighting, camera, interaction, animation, and event props."
+---
+
+`SVG3D` is the single public component exported by the `3dsvg` package and the primary surface through which you configure every aspect of a 3D object — content source, geometry, materials, lighting, camera position, interactivity, animations, and callbacks. All rendering, geometry extrusion, and Three.js scene management are handled internally; you only interact with props.
+
+## Import
+
+```tsx
+import { SVG3D } from "3dsvg";
+```
+
+## Component signature
+
+```tsx
+function SVG3D(props: SVG3DProps): JSX.Element
+```
+
+The full `SVG3DProps` interface is defined in `src/types.ts` and re-exported from the package root. See the [props reference](/api/props-reference) for a quick-reference table of every prop.
+
+## Prop categories
+
+`SVG3D` props are organized into nine categories:
+
+- **Content** — what to render (`text`, `svg`, `font`)
+- **Shape** — geometry dimensions (`depth`, `smoothness`, `color`)
+- **Material** — surface appearance (`material`, `metalness`, `roughness`, `opacity`, `wireframe`)
+- **Texture** — image mapping (`texture`, `textureRepeat`, `textureRotation`, `textureOffset`)
+- **Lighting** — scene lights (`lightPosition`, `lightIntensity`, `ambientIntensity`, `shadow`)
+- **Camera** — viewport (`rotationX`, `rotationY`, `zoom`, `fov`)
+- **Interaction** — controls (`interactive`, `cursorOrbit`, `orbitStrength`, `draggable`, `scrollZoom`, `resetOnIdle`, `resetDelay`)
+- **Animation** — loop and intro motion
+- **Events** — lifecycle callbacks
+
+---
+
+## Content props
+
+Provide either `text` or `svg`. If both are given, `svg` takes priority. The component renders a blank placeholder until the content source is resolved.
+
+<ParamField path="text" type="string">
+  Text string to render as an extruded 3D object. The string is converted to an SVG outline using the font specified by the `font` prop. Requires the font to load before geometry is built.
+</ParamField>
+
+<ParamField path="font" type="string" default="DM Sans">
+  Google Font name used for text-to-SVG conversion. Only applies when `text` is set.
+
+  Available fonts: DM Sans · Bebas Neue · Playfair Display · Righteous · Black Ops One · Permanent Marker · Rubik Mono One · Pacifico · Oswald · Archivo Black
+</ParamField>
+
+<ParamField path="svg" type="string">
+  SVG content to extrude into a 3D object. Accepts:
+
+  - Raw SVG markup — `<svg xmlns="...">...</svg>`
+  - Absolute URL — `https://cdn.example.com/icon.svg`
+  - Root-relative path — `/logo.svg`
+  - Relative path — `./icon.svg`
+
+  URL values are fetched automatically. Raw markup is used directly.
+
+  <Warning>
+    SVG paths must have a non-transparent fill color. Paths with `fill="none"` are not detected by the extrusion engine and will produce no geometry.
+  </Warning>
+</ParamField>
+
+<ParamField path="svgString" type="string" deprecated>
+  Deprecated alias for `svg`. Use `svg` instead.
+</ParamField>
+
+---
+
+## Shape props
+
+<ParamField path="depth" type="number" default="1">
+  Extrusion depth along the Z axis. `0.5` produces a nearly flat object; `10` produces a very thick one.
+</ParamField>
+
+<ParamField path="smoothness" type="number" default="0.2">
+  Bevel and curve quality, from `0` (faceted) to `1` (fully smooth). Higher values increase geometry complexity.
+</ParamField>
+
+<ParamField path="color" type="string" default="#ffffff">
+  Base color of the 3D surface as a CSS hex string (e.g. `"#4e45e5"`). Overridden to white when a `texture` is set, so the texture renders at full fidelity.
+</ParamField>
+
+---
+
+## Material props
+
+<ParamField path="material" type="MaterialPreset" default="default">
+  Material preset that controls the overall surface look. Each preset sets default values for `metalness`, `roughness`, `opacity`, and other internal parameters.
+
+  | Preset | Metalness | Roughness | Notes |
+  |---|---|---|---|
+  | `default` | 0.15 | 0.35 | Balanced starting point |
+  | `plastic` | 0.0 | 0.3 | Smooth, non-reflective |
+  | `metal` | 0.9 | 0.2 | Brushed metal |
+  | `glass` | 0.1 | 0.05 | Transparent with refraction |
+  | `rubber` | 0.0 | 0.9 | Matte, soft |
+  | `chrome` | 1.0 | 0.05 | Mirror-like reflections |
+  | `gold` | 1.0 | 0.25 | Gold tint applied automatically |
+  | `clay` | 0.0 | 1.0 | Fully matte |
+  | `emissive` | 0.0 | 0.5 | Self-illuminated glow |
+  | `holographic` | 0.8 | 0.1 | Transparent with clearcoat |
+</ParamField>
+
+<ParamField path="metalness" type="number">
+  Overrides the preset's metalness value. Range `0`–`1`. `0` is fully dielectric; `1` is fully metallic.
+</ParamField>
+
+<ParamField path="roughness" type="number">
+  Overrides the preset's roughness value. Range `0`–`1`. `0` is mirror-smooth; `1` is fully matte.
+</ParamField>
+
+<ParamField path="opacity" type="number">
+  Overrides the preset's opacity. Range `0`–`1`. Values below `1` enable glass-like physical transmission in addition to alpha blending.
+</ParamField>
+
+<ParamField path="wireframe" type="boolean" default="false">
+  Renders the mesh edges only, without filled faces.
+</ParamField>
+
+---
+
+## Texture props
+
+<ParamField path="texture" type="string">
+  URL of an image to map onto the 3D surface (e.g. `"https://example.com/marble.jpg"`). When set, `color` is internally overridden to white so the texture is not tinted.
+</ParamField>
+
+<ParamField path="textureRepeat" type="number" default="1">
+  How many times the texture tiles across the surface in both U and V directions.
+</ParamField>
+
+<ParamField path="textureRotation" type="number" default="0">
+  Texture rotation in radians.
+</ParamField>
+
+<ParamField path="textureOffset" type="[number, number]" default="[0, 0]">
+  UV offset applied to the texture as `[x, y]`. Use this to shift the texture position without changing the geometry.
+</ParamField>
+
+---
+
+## Lighting props
+
+<ParamField path="lightPosition" type="[number, number, number]" default="[5, 8, 5]">
+  Position of the key (directional) light in 3D scene space as `[x, y, z]`.
+</ParamField>
+
+<ParamField path="lightIntensity" type="number" default="1.2">
+  Brightness of the key light. Higher values create stronger highlights and deeper shadows.
+</ParamField>
+
+<ParamField path="ambientIntensity" type="number" default="0.3">
+  Brightness of the ambient fill light. Raises the minimum brightness of all surfaces, reducing contrast.
+</ParamField>
+
+<ParamField path="shadow" type="boolean" default="true">
+  Enables contact shadows beneath the object. Disable to improve performance on lower-end devices.
+</ParamField>
+
+---
+
+## Camera props
+
+<ParamField path="rotationX" type="number" default="0">
+  Initial X-axis rotation of the object in radians. Positive values tilt the top toward the viewer.
+</ParamField>
+
+<ParamField path="rotationY" type="number" default="0">
+  Initial Y-axis rotation of the object in radians. Positive values rotate the object to the right.
+</ParamField>
+
+<ParamField path="zoom" type="number" default="8">
+  Camera Z distance from the object. Lower values zoom in; higher values zoom out. The camera automatically adjusts on narrow or portrait viewports so the object always fits within the visible area.
+</ParamField>
+
+<ParamField path="fov" type="number" default="50">
+  Vertical field of view in degrees. Lower values produce a more telephoto (flatter) perspective; higher values produce a wider, more distorted look.
+</ParamField>
+
+---
+
+## Interaction props
+
+<ParamField path="interactive" type="boolean" default="true">
+  Master toggle for all interaction. Setting `false` disables `cursorOrbit`, `draggable`, and `scrollZoom` regardless of their individual values.
+</ParamField>
+
+<ParamField path="cursorOrbit" type="boolean" default="true">
+  When `true`, the object subtly follows the cursor position, adding a parallax-like effect. Disabled automatically when `interactive` is `false`.
+</ParamField>
+
+<ParamField path="orbitStrength" type="number" default="0.15">
+  How strongly the object follows the cursor, in radians of maximum rotation. Only relevant when `cursorOrbit` is `true`.
+</ParamField>
+
+<ParamField path="draggable" type="boolean" default="true">
+  Allows the user to click and drag to rotate the object. Disabled automatically when `interactive` is `false`.
+</ParamField>
+
+<ParamField path="scrollZoom" type="boolean" default="false">
+  When `true`, scrolling over the canvas zooms the camera instead of scrolling the page. Disabled by default to prevent embedded components from hijacking page scroll. Disabled automatically when `interactive` is `false`.
+</ParamField>
+
+<ParamField path="resetOnIdle" type="boolean" default="false">
+  When `true`, the object smoothly returns to its default rotation and zoom after the user stops interacting.
+</ParamField>
+
+<ParamField path="resetDelay" type="number" default="2">
+  Seconds of inactivity before `resetOnIdle` triggers. Only relevant when `resetOnIdle` is `true`.
+</ParamField>
+
+---
+
+## Animation props
+
+### Loop animation
+
+<ParamField path="animate" type='"none" | "spin" | "float" | "pulse" | "wobble" | "spinFloat" | "swing"' default="none">
+  Continuous loop animation applied to the object.
+
+  | Value | Effect |
+  |---|---|
+  | `none` | No animation |
+  | `spin` | Continuous Y-axis rotation |
+  | `float` | Gentle vertical bobbing |
+  | `pulse` | Rhythmic scale breathing |
+  | `wobble` | Side-to-side rocking |
+  | `spinFloat` | Spin combined with float |
+  | `swing` | Pendulum-like swing |
+</ParamField>
+
+<ParamField path="animateSpeed" type="number" default="1">
+  Speed multiplier for the loop animation. `0.5` is half speed; `2` is double speed.
+</ParamField>
+
+<ParamField path="animateReverse" type="boolean" default="false">
+  Reverses the loop animation direction — for example, spin rotates left and float bobs down first.
+</ParamField>
+
+### Intro animation
+
+<ParamField path="intro" type='"zoom" | "fade" | "none"' default="zoom">
+  Entrance animation that plays once when the component first renders.
+
+  - `zoom` — Object scales in from a distant Z position to the final `zoom` value.
+  - `fade` — Object fades in from opacity `0`.
+  - `none` — Object appears immediately with no transition.
+</ParamField>
+
+<ParamField path="introDuration" type="number" default="2.5">
+  Duration of the intro animation in seconds.
+</ParamField>
+
+<ParamField path="introFrom" type="{ zoom?: number; opacity?: number }" default='{ zoom: 18, opacity: 0 }'>
+  Starting state of the intro animation. Defines where the object begins before animating to `introTo`.
+</ParamField>
+
+<ParamField path="introTo" type="{ zoom?: number; opacity?: number }">
+  Ending state of the intro animation. Defaults to `{ zoom: [zoom prop value], opacity: 1 }`. The `zoom` sub-field automatically inherits the `zoom` prop value if not specified.
+</ParamField>
+
+---
+
+## Layout props
+
+<ParamField path="width" type="string | number" default="100%">
+  Width of the container `<div>` that wraps the WebGL canvas. Accepts any valid CSS width value as a string (`"400px"`, `"50vw"`) or a number of pixels.
+</ParamField>
+
+<ParamField path="height" type="string | number" default="100%">
+  Height of the container `<div>`. Accepts any valid CSS height value or a number of pixels.
+</ParamField>
+
+<ParamField path="background" type="string" default="transparent">
+  Background color of the canvas. Defaults to `"transparent"` so the page background shows through.
+</ParamField>
+
+<ParamField path="className" type="string">
+  CSS class name applied to the outer wrapper `<div>`. Use this to control size, positioning, or any other styles from your stylesheet.
+</ParamField>
+
+---
+
+## Event props
+
+<ParamField path="onReady" type="() => void">
+  Callback fired when the WebGL context is initialized and the first frame has been rendered. Use this to hide a loading placeholder or trigger follow-on animations.
+</ParamField>
+
+<ParamField path="onAnimationComplete" type="() => void">
+  Callback fired when the intro animation finishes. Not called when `intro` is `"none"`.
+</ParamField>
+
+<ParamField path="onLoadingChange" type="(loading: boolean, progress: number) => void">
+  Callback fired during asynchronous geometry processing. `loading` is `true` while processing is in progress and `false` when complete. `progress` is a number from `0` to `100`.
+
+  Geometry processing is batched across multiple frames to keep the browser responsive. For complex SVGs with many paths, this can take several frames to complete.
+
+  ```tsx
+  <SVG3D
+    svg={complexSvg}
+    onLoadingChange={(loading, progress) => {
+      setIsLoading(loading);
+      setProgress(progress);
+    }}
+  />
+  ```
+</ParamField>
+
+<ParamField path="registerCanvas" type="(canvas: HTMLCanvasElement) => void">
+  Advanced callback that provides direct access to the underlying WebGL `<canvas>` element. Use this to capture frames, integrate with external WebGL tools, or record video.
+</ParamField>
+
+<ParamField path="resetKey" type="number">
+  Increment this value to programmatically reset the object's position and rotation to the initial state. Useful for resetting after user interaction without remounting the component.
+</ParamField>
+
+<ParamField path="children" type="React.ReactNode">
+  Additional React Three Fiber elements rendered inside the scene graph. Use this to add custom lights, meshes, or other Three.js objects alongside the extruded SVG.
+</ParamField>
+
+---
+
+## Browser limits
+
+<Warning>
+  `SVG3D` creates a WebGL context per instance. Browsers typically allow only 8–16 active WebGL contexts per page. Keep to 3–4 `SVG3D` instances per page to avoid context loss.
+</Warning>

@@ -1,0 +1,170 @@
+---
+title: "Troubleshooting 3dsvg common issues"
+description: "Solutions to common 3dsvg problems: blank canvas, SVG paths not rendering, SSR errors, WebGL context limits, and Next.js dynamic import issues."
+---
+
+Most problems with `<SVG3D>` fall into a small set of categories: SVG path requirements, browser environment constraints, and prop interactions that aren't immediately obvious. The sections below cover each issue with the specific cause and the fix.
+
+<AccordionGroup>
+  <Accordion title="SVG renders blank / nothing shows" icon="eye-slash">
+    **Cause:** SVG paths with `fill="none"` are invisible to the extrusion engine. The engine traces filled shapes to generate 3D geometry — paths without a fill color produce no geometry.
+
+    **Fix:** Make sure every path in your SVG has a non-transparent fill color.
+
+    ```xml
+    <!-- This path will NOT render -->
+    <path fill="none" stroke="#000" d="M12 2L2 7l10 5 10-5z" />
+
+    <!-- This path WILL render -->
+    <path fill="#000000" d="M12 2L2 7l10 5 10-5z" />
+    ```
+
+    If you are using an icon library or exporting from a design tool, check whether strokes are being used instead of fills. Convert strokes to fills in your SVG editor before using the file with 3dsvg.
+  </Accordion>
+
+  <Accordion title="Error in Next.js / SSR environment" icon="server">
+    **Cause:** `<SVG3D>` creates a WebGL context, which requires a real browser. Server-side rendering (SSR) in Next.js runs in Node.js, where WebGL does not exist. Importing `3dsvg` at the module level causes the server to crash or throw during render.
+
+    **Fix:** Use `next/dynamic` with `ssr: false` to ensure the component only loads in the browser.
+
+    ```tsx
+    import dynamic from "next/dynamic";
+
+    const SVG3D = dynamic(
+      () => import("3dsvg").then((m) => ({ default: m.SVG3D })),
+      { ssr: false }
+    );
+    ```
+
+    In the App Router, add `"use client"` to the file that performs the dynamic import:
+
+    ```tsx
+    "use client";
+
+    import dynamic from "next/dynamic";
+
+    const SVG3D = dynamic(
+      () => import("3dsvg").then((m) => ({ default: m.SVG3D })),
+      { ssr: false }
+    );
+    ```
+
+    See the [Next.js guide](/nextjs) for the full setup walkthrough.
+  </Accordion>
+
+  <Accordion title="Too many WebGL contexts warning" icon="triangle-exclamation">
+    **Cause:** Each `<SVG3D>` instance creates one WebGL context. Browsers enforce a per-page limit of roughly 8–16 contexts. When you exceed the limit, the browser silently drops the oldest contexts, and those canvases go blank.
+
+    **Fix:** Keep the number of simultaneously visible `<SVG3D>` instances to 3–4 at most. If you need to show more, render them lazily as they scroll into view, or use a single large canvas with multiple objects positioned inside it via the `children` prop.
+
+    ```tsx
+    {/* Avoid rendering many instances at once */}
+    {items.map((item) => (
+      <SVG3D key={item.id} svg={item.svg} />  // can hit context limit fast
+    ))}
+
+    {/* Better: only render what's visible */}
+    {visibleItems.map((item) => (
+      <SVG3D key={item.id} svg={item.svg} />
+    ))}
+    ```
+  </Accordion>
+
+  <Accordion title="3D text not appearing" icon="font">
+    **Cause:** Font loading is asynchronous. When `<SVG3D>` mounts with a `text` prop, it fetches the Google Font from the network, converts it to vector paths using opentype.js, and then builds the geometry. While the font is loading, the component renders an empty container.
+
+    **Fix:** This is expected behavior. The object will appear once the font is ready. To show a loading state during this time, use the `onLoadingChange` callback:
+
+    ```tsx
+    <SVG3D
+      text="Hello"
+      font="Bebas Neue"
+      onLoadingChange={(loading, progress) => {
+        if (loading) console.log(`Font loading: ${progress}%`);
+      }}
+    />
+    ```
+
+    If the text never appears, check your network connection and browser console for failed font fetch requests. The fonts are served from Google Fonts CDN.
+  </Accordion>
+
+  <Accordion title="Remote SVG URL not loading" icon="globe">
+    **Cause:** `<SVG3D>` fetches remote SVG URLs via the browser's `fetch` API. If the server hosting the SVG does not send the appropriate CORS headers, the request is blocked by the browser's same-origin policy and the component renders nothing.
+
+    **Fix:** The server hosting your SVG must respond with:
+
+    ```
+    Access-Control-Allow-Origin: *
+    ```
+
+    or a specific origin that matches your app's domain. This is a server configuration change — you cannot work around it from the client side.
+
+    If you do not control the remote server, download the SVG and serve it from your own domain or public folder instead:
+
+    ```tsx
+    {/* Instead of a remote URL you can't control */}
+    <SVG3D svg="https://external-domain.com/icon.svg" />
+
+    {/* Serve the file from your own public folder */}
+    <SVG3D svg="/icons/logo.svg" />
+    ```
+  </Accordion>
+
+  <Accordion title="Performance is slow" icon="gauge">
+    **Cause:** Complex SVGs with many paths generate large amounts of geometry. Multiple concurrent instances each run their own render loop. High `smoothness` values increase vertex count significantly.
+
+    **Fix:** Apply one or more of the following:
+
+    - **Lower `smoothness`** — The default is `0.2`. Try `0.1` or even `0.05` for dense SVGs.
+
+      ```tsx
+      <SVG3D svg="/complex.svg" smoothness={0.1} />
+      ```
+
+    - **Limit concurrent instances** — Keep to 3–4 visible at a time (also prevents the WebGL context limit issue above).
+
+    - **Use `intro="none"` for many instances** — Skipping the intro animation reduces the work on initial render.
+
+      ```tsx
+      <SVG3D svg="/icon.svg" intro="none" />
+      ```
+
+    - **Disable unused interaction** — If the embed is purely decorative, set `interactive={false}` to skip the interaction event listeners.
+
+      ```tsx
+      <SVG3D svg="/icon.svg" interactive={false} intro="none" />
+      ```
+  </Accordion>
+
+  <Accordion title="Texture appears white or washed out" icon="image">
+    **Cause:** When the `texture` prop is set, 3dsvg overrides the base `color` to `#ffffff` (white). This is intentional — it ensures the texture image renders at full fidelity without being tinted by the base color. If your texture is light-colored or mostly white, the result can look washed out.
+
+    **Fix:** If you want to tint the surface, clear the texture and use the `color` prop directly. If you need both a texture and a color tint, set the `color` prop after clearing the texture.
+
+    ```tsx
+    {/* Texture overrides color to white automatically */}
+    <SVG3D svg="/logo.svg" texture="/marble.jpg" />
+
+    {/* To get a tinted surface without a texture, use color alone */}
+    <SVG3D svg="/logo.svg" color="#c0a060" material="gold" />
+    ```
+  </Accordion>
+
+  <Accordion title="Scroll zoom hijacks page scroll" icon="scroll">
+    **Cause:** The `scrollZoom` prop defaults to `false` specifically to avoid this problem. If you set `scrollZoom={true}`, the canvas captures scroll events from the user's mouse/trackpad when the cursor is over the canvas, which prevents the page from scrolling.
+
+    **Fix:** Leave `scrollZoom` at its default (`false`) unless the canvas takes up the full viewport and there is no page to scroll.
+
+    ```tsx
+    {/* Safe default — scroll zoom is off */}
+    <SVG3D text="Safe" animate="float" />
+
+    {/* Only enable if the canvas IS the full page */}
+    <SVG3D text="Full screen" scrollZoom={true} width="100vw" height="100vh" />
+    ```
+  </Accordion>
+</AccordionGroup>
+
+<Note>
+  If your issue is not listed here, check the [GitHub issues](https://github.com/renatoworks/3dsvg/issues) for known bugs or open a new report with a minimal reproduction.
+</Note>

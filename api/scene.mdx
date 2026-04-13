@@ -1,0 +1,237 @@
+---
+title: "SVG3DScene and ExtrudedSVG internals"
+description: "Low-level API for SVG3DScene, ExtrudedSVG, and useExtrudedGeometry. Use these when you need direct control over the Three.js scene graph."
+---
+
+`SVG3DScene`, `ExtrudedSVG`, and `useExtrudedGeometry` are the internal building blocks that power the `<SVG3D>` component. They are exported for advanced use cases where you need to compose your own Three.js scene, inject custom R3F elements alongside the extruded geometry, or replace parts of the rendering pipeline entirely.
+
+<Note>
+  Most users should use `<SVG3D>` from the main `3dsvg` entry point. These are escape hatches — reach for them only when the top-level component does not give you enough control.
+</Note>
+
+## Import
+
+```typescript
+import {
+  SVG3DScene,
+  ExtrudedSVG,
+  useExtrudedGeometry,
+} from "3dsvg";
+```
+
+These are also available from the `3dsvg/scene` subpath export:
+
+```typescript
+import {
+  SVG3DScene,
+  ExtrudedSVG,
+  useExtrudedGeometry,
+} from "3dsvg/scene";
+```
+
+The `3dsvg` package exposes the following exports from `package.json`:
+
+```json
+{
+  ".":          { "import": "./dist/index.js",     "types": "./dist/index.d.ts" },
+  "./scene":    { "import": "./dist/scene.js",     "types": "./dist/scene.d.ts" },
+  "./controls": { "import": "./dist/controls.js",  "types": "./dist/controls.d.ts" },
+  "./materials":{ "import": "./dist/materials.js", "types": "./dist/materials.d.ts" },
+  "./types":    { "import": "./dist/types.js",     "types": "./dist/types.d.ts" },
+  "./use-font": { "import": "./dist/use-font.js",  "types": "./dist/use-font.d.ts" }
+}
+```
+
+---
+
+## SVG3DScene
+
+`SVG3DScene` renders a React Three Fiber `<Canvas>` containing the full rendering pipeline: lighting, environment, contact shadows, intro animation, smooth controls, and the extruded mesh. It is the direct child of the wrapper `<div>` that `<SVG3D>` renders.
+
+### Props
+
+```typescript
+export interface SVG3DSceneProps {
+  svgString: string;
+  depth: number;
+  smoothness: number;
+  color: string;
+  materialSettings: MaterialSettings;
+  rotationX: number;
+  rotationY: number;
+  zoom: number;
+  fov: number;
+  texture?: string;
+  textureRepeat?: number;
+  textureRotation?: number;
+  textureOffset?: [number, number];
+  lightPosition: [number, number, number];
+  lightIntensity: number;
+  ambientIntensity: number;
+  shadow: boolean;
+  cursorOrbit: boolean;
+  orbitStrength: number;
+  draggable: boolean;
+  scrollZoom: boolean;
+  animate: AnimationType;
+  animateSpeed: number;
+  animateReverse: boolean;
+  intro: "zoom" | "fade" | "none";
+  introDuration: number;
+  introFrom: { zoom?: number; opacity?: number };
+  introTo: { zoom?: number; opacity?: number };
+  resetOnIdle: boolean;
+  resetDelay: number;
+  background: string;
+  onReady?: () => void;
+  onAnimationComplete?: () => void;
+  onLoadingChange?: (loading: boolean, progress: number) => void;
+  resetKey?: number;
+  registerCanvas?: (canvas: HTMLCanvasElement) => void;
+  children?: React.ReactNode;
+}
+```
+
+All props are required except those marked with `?`. Unlike `<SVG3D>`, `SVG3DScene` does not apply defaults — you must supply every non-optional value explicitly. Use `defaultProps` from `3dsvg` to fill gaps.
+
+<Tip>
+  Pass a `children` prop to inject additional R3F elements (lights, meshes, helpers) directly into the Three.js scene alongside the extruded geometry.
+</Tip>
+
+---
+
+## ExtrudedSVG
+
+`ExtrudedSVG` is the mesh component that parses an SVG string, extrudes each filled path into a `THREE.ExtrudeGeometry`, merges them, and renders the result as a `<meshPhysicalMaterial>`. It is a render-only R3F component; use it inside an existing `<Canvas>`.
+
+### Props
+
+```typescript
+export interface ExtrudedSVGProps {
+  svgString: string;
+  depth: number;
+  smoothness: number;
+  color: string;
+  materialSettings: MaterialSettings;
+  rotationX: number;
+  rotationY: number;
+  groupRef: React.RefObject<THREE.Group | null>;
+  texture?: string;
+  textureRepeat?: number;
+  textureRotation?: number;
+  textureOffset?: [number, number];
+  onLoadingChange?: (loading: boolean, progress: number) => void;
+}
+```
+
+`groupRef` receives a ref to the inner `THREE.Group` so you can read its transform or attach animation controllers externally.
+
+---
+
+## useExtrudedGeometry
+
+`useExtrudedGeometry` is the async geometry hook used by `ExtrudedSVG`. It processes SVG shapes in batches of 20 per frame to avoid blocking the main thread, updates `loading` and `progress` state as work completes, and disposes old geometries automatically on re-render.
+
+### Signature
+
+```typescript
+export interface ExtrudedGeometryResult {
+  geometries: THREE.BufferGeometry[];
+  center: THREE.Vector3;
+  baseScale: number;
+}
+
+function useExtrudedGeometry(
+  svgString: string,
+  depth: number,
+  smoothness: number
+): ExtrudedGeometryResult & {
+  loading: boolean;
+  progress: number;
+  cancel: () => void;
+}
+```
+
+### Return values
+
+| Field | Type | Description |
+|---|---|---|
+| `geometries` | `THREE.BufferGeometry[]` | Merged buffer geometry array ready for `<mesh geometry={…}>`. |
+| `center` | `THREE.Vector3` | Bounding-box center used to offset the mesh to origin. |
+| `baseScale` | `number` | Uniform scale that normalizes the object to roughly 4 units. |
+| `loading` | `boolean` | `true` while geometry is being computed. |
+| `progress` | `number` | Integer 0–100 representing extrusion progress. |
+| `cancel` | `() => void` | Cancels an in-progress computation. Safe to call at any time. |
+
+---
+
+## Code example
+
+The example below builds a custom scene that adds a wireframe helper and a point light that moves over time, alongside the standard extruded SVG.
+
+```tsx
+import { Canvas, useFrame } from "@react-three/fiber";
+import { useRef } from "react";
+import {
+  SVG3DScene,
+  ExtrudedSVG,
+  useExtrudedGeometry,
+  defaultProps,
+  resolveMaterial,
+} from "3dsvg";
+import * as THREE from "three";
+
+const SVG_MARKUP = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <circle cx="50" cy="50" r="45" fill="black"/>
+</svg>`;
+
+function OrbitingLight() {
+  const lightRef = useRef<THREE.PointLight>(null);
+  useFrame(({ clock }) => {
+    if (!lightRef.current) return;
+    const t = clock.getElapsedTime();
+    lightRef.current.position.set(Math.sin(t) * 5, 3, Math.cos(t) * 5);
+  });
+  return <pointLight ref={lightRef} intensity={2} color="#ff8800" />;
+}
+
+export function CustomScene() {
+  const meshGroupRef = useRef<THREE.Group>(null);
+  const materialSettings = resolveMaterial("chrome", {});
+
+  return (
+    <SVG3DScene
+      svgString={SVG_MARKUP}
+      depth={defaultProps.depth}
+      smoothness={defaultProps.smoothness}
+      color={defaultProps.color}
+      materialSettings={materialSettings}
+      rotationX={0}
+      rotationY={0}
+      zoom={defaultProps.zoom}
+      fov={defaultProps.fov}
+      lightPosition={defaultProps.lightPosition}
+      lightIntensity={defaultProps.lightIntensity}
+      ambientIntensity={defaultProps.ambientIntensity}
+      shadow={false}
+      cursorOrbit={true}
+      orbitStrength={defaultProps.orbitStrength}
+      draggable={true}
+      scrollZoom={false}
+      animate="none"
+      animateSpeed={1}
+      animateReverse={false}
+      intro="zoom"
+      introDuration={defaultProps.introDuration}
+      introFrom={defaultProps.introFrom}
+      introTo={defaultProps.introTo}
+      resetOnIdle={false}
+      resetDelay={2}
+      background="transparent"
+    >
+      {/* Custom R3F elements rendered inside the same Canvas */}
+      <OrbitingLight />
+    </SVG3DScene>
+  );
+}
+```
